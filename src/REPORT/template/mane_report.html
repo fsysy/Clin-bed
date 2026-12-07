@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        @page { size: A4; margin: 20mm; }
+        body { font-family: 'Pretendard', 'Noto Sans KR', sans-serif; color: #333; line-height: 1.6; max-width: 1100px; margin: 0 auto; padding: 20px; }
+        .header { border-bottom: 3px solid #0056b3; padding-bottom: 10px; margin-bottom: 30px; }
+        .title { font-size: 28px; color: #0056b3; margin: 0; }
+        .subtitle { font-size: 14px; color: #666; margin-top: 5px; }
+        .meta-info { text-align: right; font-size: 12px; color: #666; }
+
+        .stats-container { display: flex; justify-content: space-between; margin-bottom: 15px; gap: 15px; }
+        .stat-card { background: #f8f9fa; padding: 18px; border-radius: 8px; flex: 1; text-align: center; border: 1px solid #dee2e6; }
+        .stat-label { font-size: 13px; color: #555; margin-bottom: 5px; }
+        .stat-value { font-size: 24px; font-weight: bold; color: #0056b3; }
+        .stat-value.highlight { color: #28a745; }
+        .stat-value.warn { color: #dc3545; }
+
+        .section { margin-top: 35px; }
+        .section h3 { color: #0056b3; border-left: 4px solid #0056b3; padding-left: 10px; }
+
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 13px; }
+        th { background-color: #0056b3; color: white; padding: 10px 8px; text-align: center; }
+        td { border: 1px solid #dee2e6; padding: 8px; text-align: center; }
+        tr:nth-child(even) { background-color: #f8f9fa; }
+        tr:hover { background-color: #e9ecef; }
+
+        .chart-container { text-align: center; margin: 20px 0; }
+        .chart-container img { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 4px; }
+
+        .probe-warning { border-radius: 8px; padding: 16px 20px; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 14px; }
+        .probe-warning.strong { background: #fff3cd; border: 2px solid #ffc107; }
+        .probe-warning.possible { background: #fff8e1; border: 1px solid #ffe082; }
+        .probe-warning .pw-icon { font-size: 28px; line-height: 1; flex-shrink: 0; }
+        .probe-warning .pw-body { flex: 1; }
+        .probe-warning .pw-title { font-weight: bold; font-size: 15px; margin-bottom: 4px; }
+        .probe-warning .pw-title.strong { color: #856404; }
+        .probe-warning .pw-title.possible { color: #6d5b00; }
+        .probe-warning .pw-desc { font-size: 13px; color: #555; line-height: 1.6; }
+        .probe-warning .pw-stat { display: inline-block; background: rgba(0,0,0,0.07); border-radius: 4px; padding: 2px 8px; font-family: monospace; font-size: 13px; margin: 4px 0; }
+        .chart-caption { font-size: 12px; color: #888; margin-top: 5px; }
+
+        .table-scroll { max-height: 500px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 4px; }
+        .table-scroll table { margin: 0; }
+        .table-scroll thead th { position: sticky; top: 0; z-index: 1; }
+
+        .truncate-cell { max-width: 180px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
+
+        .two-col { display: flex; gap: 20px; }
+        .two-col > div { flex: 1; }
+
+        .section-desc { font-size: 13px; color: #666; margin-bottom: 10px; }
+
+        .footer { margin-top: 40px; padding-top: 15px; border-top: 1px solid #dee2e6; font-size: 11px; color: #999; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1 class="title">MANE Transcript {{ feature_label }} Coverage Report</h1>
+        <div class="subtitle">MANE Transcript BED Coverage Analysis — primary feature: {{ feature_label }}</div>
+        <div class="meta-info">Generated: {{ date }} | BED: {{ bed_filename }} | Genome: {{ genome_build }}</div>
+        {% if metadata %}
+        <div class="meta-info">Reference: {{ metadata.annotation_source }} {{ metadata.annotation_release }} — {{ metadata.mane_definition_source }}<br>
+            GTF: {{ metadata.gtf_filename }} | Feature: {{ metadata.feature }} | Padding: {{ metadata.padding_bp }} bp | Threshold: fraction {{ metadata.threshold }} ({{ metadata.threshold_policy }})<br>
+            Metric: {{ metadata.metric_definition }} ({{ metadata.metric_definition_version }})</div>
+        {% if metadata.effective_padding_bp > 0 %}<div class="desc-box"><strong>Post hoc coordinate-boundary sensitivity only.</strong> This padded result is not recovered analytical coverage, improved detectability, or normalized panel performance.</div>{% endif %}
+        {% endif %}
+    </div>
+
+    {% if probe_detection and probe_detection.level != "none" %}
+    <div class="probe-warning {{ probe_detection.level }}">
+        <div class="pw-icon">{% if probe_detection.level == "strong" %}⚠️{% else %}🔍{% endif %}</div>
+        <div class="pw-body">
+            <div class="pw-title {{ probe_detection.level }}">
+                {% if probe_detection.level == "strong" %}
+                Probe BED 강력 의심 — 분석 결과 해석에 주의하세요
+                {% else %}
+                Probe BED 가능성 감지
+                {% endif %}
+            </div>
+            <div class="pw-desc">
+                업로드된 BED 파일에서 <span class="pw-stat">엑손 내 갭 비율 {{ probe_detection.gap_pct }}%</span>가 감지되었습니다.
+                이는 해당 BED가 <strong>capture probe 좌표</strong>를 포함할 가능성을 시사합니다.
+                Probe BED는 GC 함량 및 반복 서열을 회피하기 위해 단일 엑손을 여러 probe로 분할하며,
+                이로 인해 엑손 내부에 커버되지 않는 구간이 발생합니다.<br>
+                <strong>MANE CDS 커버리지가 실제 캡처 성능보다 낮게 보고될 수 있습니다.</strong>
+                가능하다면 probe BED 대신 <em>target region BED</em>로 재분석을 권장합니다.
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <h3 style="color: #0056b3; border-left: 4px solid #0056b3; padding-left: 10px;">Gene-level Summary</h3>
+    <div class="stats-container">
+        <div class="stat-card">
+            <div class="stat-label">Total Genes</div>
+            <div class="stat-value">{{ total_genes }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Genes with Any CDS Included</div>
+            <div class="stat-value highlight">{{ genes_with_any_cds_covered }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Completely Uncovered Genes</div>
+            <div class="stat-value warn">{{ completely_uncovered_genes }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">All-CDS Complete Genes</div>
+            <div class="stat-value highlight">{{ genes_with_all_cds_complete }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Partially Covered Genes</div>
+            <div class="stat-value warn">{{ partially_covered_genes }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">All-CDS Complete Transcripts</div>
+            <div class="stat-value highlight">{{ transcripts_with_all_cds_complete }}</div>
+        </div>
+    </div>
+
+    <h3 style="color: #0056b3; border-left: 4px solid #0056b3; padding-left: 10px;">{{ feature_label }}-level Summary</h3>
+    <div class="stats-container">
+        <div class="stat-card">
+            <div class="stat-label">Total {{ feature_label }}</div>
+            <div class="stat-value">{{ total_cds }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Covered {{ feature_label }}</div>
+            <div class="stat-value highlight">{{ covered_cds }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Uncovered {{ feature_label }}</div>
+            <div class="stat-value warn">{{ uncovered_cds }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">{{ feature_label }} Coverage</div>
+            <div class="stat-value highlight">{{ cds_coverage_pct }}%</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Total bp</div>
+            <div class="stat-value">{{ total_bp }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Covered bp</div>
+            <div class="stat-value highlight">{{ covered_bp }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">bp Coverage</div>
+            <div class="stat-value highlight">{{ bp_coverage_pct }}%</div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h3>1. Transcript Selection Tag Distribution</h3>
+        <p class="section-desc">Primary metrics use only resolved MANE Select transcripts. Plus Clinical, canonical fallback, and unresolved candidates are reported separately; transcript IDs are never used to resolve a clinical tie.</p>
+        <div class="two-col">
+            <div>
+                {% if tag_chart_base64 %}
+                <div class="chart-container">
+                    <img src="data:image/png;base64,{{ tag_chart_base64 }}">
+                </div>
+                {% endif %}
+            </div>
+            <div>
+                {{ tag_table_html | safe }}
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h3>2. Gene-level CDS Coverage Distribution</h3>
+        {% if gene_chart_base64 %}
+        <div class="chart-container">
+            <img src="data:image/png;base64,{{ gene_chart_base64 }}">
+            <p class="chart-caption">[Fig 1] Gene-level CDS Coverage Distribution</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="section">
+        <h3>3. Chromosome-level CDS Coverage</h3>
+        {% if chrom_chart_base64 %}
+        <div class="chart-container">
+            <img src="data:image/png;base64,{{ chrom_chart_base64 }}">
+            <p class="chart-caption">[Fig 2] Chromosome-level MANE CDS Coverage</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="section">
+        <h3>4. Uncovered Gene List</h3>
+        <p class="section-desc">Genes with no coverage in the user BED file.</p>
+        <div class="table-scroll">
+            {{ uncovered_table_html | safe }}
+        </div>
+    </div>
+
+    <div class="section">
+        <h3>5. Gene-level Coverage Detail</h3>
+        <p class="section-desc">Detailed CDS coverage information per gene based on representative transcript.</p>
+        <div class="table-scroll">
+            {{ gene_table_html | safe }}
+        </div>
+    </div>
+
+    {% if gap_summary and gap_summary.total_gaps > 0 %}
+    <div class="section">
+        <h3>6. Gap Region Analysis (GC Content &amp; Repeat Region)</h3>
+        <p class="section-desc">
+            GC content and repeat overlap analysis for gap CDS regions with less than 100% coverage. This serves as a reference indicator for estimating gap causes and should not be used directly for clinical interpretation.
+        </p>
+
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-label">Total Gap CDS</div>
+                <div class="stat-value">{{ gap_summary.total_gaps }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Gaps with Repeat</div>
+                <div class="stat-value warn">{{ gap_summary.repeat_gaps }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Repeat Gap Ratio</div>
+                <div class="stat-value warn">{{ gap_summary.repeat_gap_pct }}%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">High GC Gap (≥65%)</div>
+                <div class="stat-value">{{ gap_summary.high_gc_gaps }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">AT-rich Gap (&lt;25%)</div>
+                <div class="stat-value">{{ gap_summary.low_gc_gaps }}</div>
+            </div>
+        </div>
+
+        <div class="two-col">
+            {% if gap_gc_chart_base64 %}
+            <div>
+                <div class="chart-container">
+                    <img src="data:image/png;base64,{{ gap_gc_chart_base64 }}">
+                    <p class="chart-caption">[Fig] Gap Region GC Content Distribution</p>
+                </div>
+            </div>
+            {% endif %}
+            {% if repeat_chart_base64 %}
+            <div>
+                <div class="chart-container">
+                    <img src="data:image/png;base64,{{ repeat_chart_base64 }}">
+                    <p class="chart-caption">[Fig] Repeat Element Type Distribution in Gap Regions</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if gap_table_html %}
+        <h4 style="margin-top: 20px;">Gap CDS Detail List</h4>
+        <p class="section-desc" style="font-size: 12px;">
+            Rows with repeat_fraction &gt; 0.5 indicate high repeat content, suggesting potential mapping difficulty.
+        </p>
+        <style>
+            .gap-table tr td:nth-child(8) {
+                font-weight: bold;
+            }
+            .high-repeat { background-color: #fff3cd !important; }
+        </style>
+        <div class="table-scroll">
+            {{ gap_table_html | safe }}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if clinical_plus_summary and clinical_plus_summary.total_genes is defined and clinical_plus_summary.total_genes > 0 %}
+    <div class="section">
+        <h3>7. MANE Plus Clinical Coverage</h3>
+        <p style="font-size:13px;color:#555;">
+            MANE Plus Clinical transcripts represent alternative isoforms with established clinical significance
+            ({{ clinical_plus_summary.total_genes }} genes in the GENCODE v48 embedded MANE annotation). A gene may have different CDS regions
+            between its Select and Plus Clinical transcripts.
+        </p>
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-label">Clinical Plus Genes</div>
+                <div class="stat-value">{{ clinical_plus_summary.total_genes }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Fully Covered</div>
+                <div class="stat-value highlight">{{ clinical_plus_summary.covered_genes }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Partially Covered</div>
+                <div class="stat-value" style="color:#fd7e14">{{ clinical_plus_summary.partial_genes }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Not Covered</div>
+                <div class="stat-value warn">{{ clinical_plus_summary.uncovered_genes }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">CDS Coverage</div>
+                <div class="stat-value highlight">{{ clinical_plus_summary.cds_coverage_pct }}%</div>
+            </div>
+            {% if clinical_plus_summary.total_bp > 0 %}
+            <div class="stat-card">
+                <div class="stat-label">BP Coverage</div>
+                <div class="stat-value highlight">{{ clinical_plus_summary.bp_coverage_pct }}%</div>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if clinical_plus_comparison_table_html %}
+        <h4 style="color:#0056b3;margin-top:20px;">Select vs Plus Clinical Comparison</h4>
+        <div class="table-scroll">
+            {{ clinical_plus_comparison_table_html | safe }}
+        </div>
+        {% endif %}
+
+        {% if clinical_plus_gene_table_html %}
+        <h4 style="color:#0056b3;margin-top:20px;">Clinical Plus Gene Detail</h4>
+        <div class="table-scroll">
+            {{ clinical_plus_gene_table_html | safe }}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if fallback_summary %}
+    <div class="section">
+        <h3>8. Fallback and Unresolved Candidates</h3>
+        <p class="section-desc">These classes are excluded from the primary MANE Select denominator.</p>
+        {% for class_name, class_summary in fallback_summary.items() %}
+        <p><strong>{{ class_name }}</strong>: {{ class_summary.total_genes }} genes, {{ class_summary.total_cds }} CDS, {{ class_summary.cds_coverage_pct }}% CDS coverage</p>
+        {% endfor %}
+        {% if selection_candidates_table_html %}
+        <div class="table-scroll">{{ selection_candidates_table_html | safe }}</div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if padding_summary and padding_summary.count is defined and padding_summary.count > 0 %}
+    <div class="section">
+        <h3>9. BED Padding Estimation</h3>
+        <p class="section-desc">
+            Estimates how much the user's BED regions extend beyond MANE CDS boundaries.
+            This helps verify whether the uploaded file is a target BED, probe/capture BED, or potentially incorrect.
+            <br><em>Note: CDS regions smaller than 30 bp are excluded from this analysis because very small features produce unreliable padding estimates.</em>
+        </p>
+
+        <div class="stats-container">
+            <div class="stat-card" title="The median distance (bp) by which user BED boundaries differ from CDS boundaries. Represents the typical padding level.">
+                <div class="stat-label">Median Padding</div>
+                <div class="stat-value">{{ padding_summary.median }} bp</div>
+            </div>
+            <div class="stat-card" title="The average padding distance. May be skewed by outliers compared to the median.">
+                <div class="stat-label">Mean Padding</div>
+                <div class="stat-value">{{ padding_summary.mean }} bp</div>
+            </div>
+            <div class="stat-card" title="Standard deviation. Low values indicate consistent padding; high values (>50) suggest inconsistent BED design.">
+                <div class="stat-label">Std Dev</div>
+                <div class="stat-value">{{ padding_summary.std }} bp</div>
+            </div>
+            <div class="stat-card" title="Minimum and maximum observed padding values across all overlapping CDS-BED region pairs.">
+                <div class="stat-label">Min / Max</div>
+                <div class="stat-value">{{ padding_summary.min_val }} / {{ padding_summary.max_val }} bp</div>
+            </div>
+            <div class="stat-card" title="Automatic classification: Exact target (median=0, std<5), Light padding (median<20), Moderate/probe BED (median≤100), Heavy (median>100), Inconsistent (std>50).">
+                <div class="stat-label">Assessment</div>
+                {% if padding_interp and padding_interp.color is defined %}
+                <div class="stat-value" style="font-size: 14px; color: {{ padding_interp.color }};">{{ padding_interp.label }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if padding_chart_base64 %}
+        <div class="chart-container">
+            <img src="data:image/png;base64,{{ padding_chart_base64 }}">
+            <p class="chart-caption">[Fig] Distribution of estimated padding (bp) between user BED and CDS boundaries</p>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if igv_loci %}
+    <div class="section">
+        <h3>10. Coverage Visualization (IGV.js)</h3>
+        <p style="font-size:13px; color:#555; margin-bottom:16px;">
+            Two representative gap regions: one <strong>partially covered</strong> and one <strong>fully uncovered</strong>.
+            <span style="display:inline-block;width:12px;height:12px;background:#2171b5;border-radius:2px;vertical-align:middle;margin:0 3px;"></span> MANE CDS (covered)
+            &nbsp;
+            <span style="display:inline-block;width:12px;height:12px;background:#cb181d;border-radius:2px;vertical-align:middle;margin:0 3px;"></span> MANE CDS (uncovered)
+            &nbsp;
+            <span style="display:inline-block;width:12px;height:12px;background:#238b45;border-radius:2px;vertical-align:middle;margin:0 3px;"></span> Panel BED
+            <br><small style="color:#888;">Requires internet access to load reference genome tiles.</small>
+        </p>
+        {% for locus in igv_loci %}
+        <div style="margin-bottom:28px;">
+            <h4 style="font-size:14px; color:#333; margin-bottom:8px;">{{ locus.label }}</h4>
+            <div id="igv-{{ loop.index }}" style="height:300px; border:1px solid #dee2e6; border-radius:6px;"></div>
+        </div>
+        {% endfor %}
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/igv@3.0.5/dist/igv.min.js"></script>
+    <script>
+    (function(){
+        var loci = {{ igv_loci | tojson | safe }};
+        loci.forEach(function(locus, idx){
+            var divId = "igv-" + (idx + 1);
+            var div = document.getElementById(divId);
+            if(!div) return;
+            igv.createBrowser(div, {
+                genome: locus.genome_id,
+                locus: locus.locus,
+                tracks: [
+                    {
+                        type: "annotation",
+                        name: "MANE CDS",
+                        features: locus.cds_features,
+                        displayMode: "EXPANDED",
+                        height: 100,
+                        color: function(feature){ return feature.color || "#2171b5"; }
+                    },
+                    {
+                        type: "annotation",
+                        name: "Panel BED",
+                        features: locus.bed_features,
+                        color: "#238b45",
+                        displayMode: "EXPANDED",
+                        height: 80
+                    }
+                ]
+            }).catch(function(e){
+                div.innerHTML = '<p style="padding:16px;color:#666;font-size:13px;">IGV browser could not load: ' + e.message + '</p>';
+            });
+        });
+    })();
+    </script>
+    {% endif %}
+
+    <div class="footer">
+        clin_bed &mdash; MANE Transcript Coverage Report
+    </div>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script>
+(function(){
+var h=React.createElement;
+function PT(props){
+    var hds=props.headers,allR=props.rows;
+    var _s=React.useState(20),ps=_s[0],setPs=_s[1];
+    var _p=React.useState(0),pg=_p[0],setPg=_p[1];
+    var _q=React.useState(''),q=_q[0],setQ=_q[1];
+    var _c=React.useState(-1),sc=_c[0],setSc=_c[1];
+    var _d=React.useState(true),sa=_d[0],setSa=_d[1];
+    var flt=React.useMemo(function(){
+        var r=allR;
+        if(q){var lo=q.toLowerCase();r=r.filter(function(row){return row.some(function(c){return String(c.t).toLowerCase().indexOf(lo)>=0})});}
+        if(sc>=0){r=r.slice().sort(function(a,b){
+            var av=String(a[sc].t).trim(),bv=String(b[sc].t).trim();
+            var an=parseFloat(av.replace(/[,%]/g,'')),bn=parseFloat(bv.replace(/[,%]/g,''));
+            var aN=!isNaN(an),bN=!isNaN(bn);
+            if(aN&&bN)return sa?an-bn:bn-an;
+            if(aN&&!bN)return -1;
+            if(!aN&&bN)return 1;
+            return sa?av.localeCompare(bv):bv.localeCompare(av);
+        });}
+        return r;
+    },[allR,q,sc,sa]);
+    var eps=ps===0?flt.length||1:ps;
+    var tp=Math.max(1,Math.ceil(flt.length/eps));
+    var sp=Math.min(pg,tp-1);
+    React.useEffect(function(){if(sp!==pg)setPg(sp);},[sp,pg]);
+    var pRows=flt.slice(sp*eps,sp*eps+eps);
+    function doSort(i){if(sc===i){setSa(!sa)}else{setSc(i);setSa(true)}}
+    var bs=function(d){return{padding:'4px 10px',border:'1px solid #dee2e6',borderRadius:'4px',fontSize:'12px',cursor:d?'not-allowed':'pointer',background:d?'#f8f9fa':'#fff',color:d?'#adb5bd':'#333'}};
+    return h('div',null,
+        h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'8px'}},
+            h('div',{style:{display:'flex',alignItems:'center',gap:'6px'}},
+                h('label',{style:{fontSize:'12px',color:'#666'}},'Show:'),
+                h('select',{value:ps,onChange:function(e){setPs(Number(e.target.value));setPg(0)},style:{padding:'4px 8px',border:'1px solid #dee2e6',borderRadius:'4px',fontSize:'12px'}},
+                    h('option',{value:10},'10'),h('option',{value:20},'20'),h('option',{value:50},'50'),h('option',{value:100},'100'),h('option',{value:0},'Total')),
+                h('span',{style:{fontSize:'12px',color:'#666'}},flt.length+' entries'+(q?' (filtered)':''))
+            ),
+            h('input',{type:'text',placeholder:'Search table...',value:q,onChange:function(e){setQ(e.target.value);setPg(0)},style:{padding:'5px 10px',border:'1px solid #dee2e6',borderRadius:'4px',fontSize:'12px',width:'220px'}})
+        ),
+        h('div',{style:{maxHeight:'500px',overflowY:'auto',border:'1px solid #dee2e6',borderRadius:'4px'}},
+            h('table',{style:{width:'100%',borderCollapse:'collapse',margin:0,fontSize:'13px'}},
+                h('thead',null,h('tr',null,hds.map(function(hd,i){
+                    var arrow=sc===i?(sa?' ▲':' ▼'):'';
+                    return h('th',{key:i,onClick:function(){doSort(i)},style:{cursor:'pointer',background:'#0056b3',color:'white',padding:'10px 8px',textAlign:'center',position:'sticky',top:0,zIndex:1},title:'Click to sort'},hd+arrow)}))),
+                h('tbody',null,pRows.map(function(row,ri){
+                    return h('tr',{key:ri,style:{backgroundColor:ri%2===0?'#fff':'#f8f9fa'}},
+                        row.map(function(c,ci){
+                            var p={key:ci,style:{border:'1px solid #dee2e6',padding:'8px',textAlign:'center'},dangerouslySetInnerHTML:{__html:c.h}};
+                            if(c.tt){p.title=c.tt;p.style.maxWidth='180px';p.style.whiteSpace='nowrap';p.style.overflow='hidden';p.style.textOverflow='ellipsis';p.style.cursor='help';}
+                            return h('td',p)}));}))
+            )
+        ),
+        tp>1?h('div',{style:{display:'flex',justifyContent:'center',alignItems:'center',gap:'4px',marginTop:'10px'}},
+            h('button',{onClick:function(){setPg(0)},disabled:sp===0,style:bs(sp===0)},'«'),
+            h('button',{onClick:function(){setPg(Math.max(0,sp-1))},disabled:sp===0,style:bs(sp===0)},'‹'),
+            h('span',{style:{fontSize:'12px',color:'#666',margin:'0 8px'}},(sp+1)+' / '+tp),
+            h('button',{onClick:function(){setPg(Math.min(tp-1,sp+1))},disabled:sp>=tp-1,style:bs(sp>=tp-1)},'›'),
+            h('button',{onClick:function(){setPg(tp-1)},disabled:sp>=tp-1,style:bs(sp>=tp-1)},'»')
+        ):null
+    );
+}
+document.querySelectorAll('table').forEach(function(table){
+    if(table.closest('.stats-container')||!table.querySelector('tbody'))return;
+    var hds=[];table.querySelectorAll('thead th').forEach(function(th){hds.push(th.textContent.trim())});
+    var rows=[];table.querySelectorAll('tbody tr').forEach(function(tr){
+        var r=[];tr.querySelectorAll('td').forEach(function(td){r.push({t:td.textContent.trim(),h:td.innerHTML,tt:td.getAttribute('title')||''})});
+        if(r.length>0)rows.push(r);
+    });
+    if(hds.length===0||rows.length===0)return;
+    var c=document.createElement('div');
+    var parent=table.closest('.table-scroll')||table.parentNode;
+    if(parent.classList&&parent.classList.contains('table-scroll')){parent.parentNode.replaceChild(c,parent)}
+    else{table.parentNode.replaceChild(c,table)}
+    ReactDOM.createRoot(c).render(h(PT,{headers:hds,rows:rows}));
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,589 @@
+[[datasets]]
+name = "genecode_v48lift37"
+url = "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/GRCh37_mapping/gencode.v48lift37.basic.annotation.gtf.gz"
+path = "database/gencode.v48lift37.basic.annotation.gtf.gz"
+db = "database/gencode.v48lift37.basic.annotation.db"
+cds_bed = "database/gencode.v48lift37.basic.cds.bed"
+exon_bed = "database/gencode.v48lift37.basic.exon.bed"
+sha256 = "8c13bf85d37ac70727fba4510b4e79135fd1ffb65d45941dd72ad6573a4c7425"
+
+[[datasets]]
+name = "gencode_v48"
+url = "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.basic.annotation.gtf.gz"
+path = "database/gencode.v48.basic.annotation.gtf.gz"
+db = "database/gencode.v48.basic.annotation.db"
+cds_bed = "database/gencode.v48.basic.annotation.cds.bed"
+exon_bed = "database/gencode.v48.basic.annotation.exon.bed"
+sha256 = "86ca1c341818c10c2a1bb6a7045fdd17aac53180ed4cf190ed040e434717d22a"
+
+
+[[datasets]]
+name = "gencode_v48lift37meta"
+url = "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/GRCh37_mapping/gencode.v48lift37.metadata.RefSeq.gz"
+path = "database/gencode.v48lift37.metadata.RefSeq.gz"
+sha256 = "1fcb46f865684adbb05dc719e67db2c1c19679940795ce454f046a5722b89e56"
+
+
+[[datasets]]
+name = "gencode_v48meta"
+url = "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.metadata.RefSeq.gz"
+path = "database/gencode.v48.metadata.RefSeq.gz"
+sha256 = "4dbfd8743a95deac6ee071e6ee849cd37e7bf96ef4e2fe563b16387f8da59418"
+
+[[datasets]]
+name = "MANE"
+url = "https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/release_1.5/MANE.GRCh38.v1.5.refseq_genomic.gtf.gz"
+path = "database/MANE.GRCh38.v1.5.refseq_genomic.gtf.gz"
+db = "database/MANE.GRCh38.v1.5.refseq_genomic.db"
+cds_bed = "database/MANE.GRCh38.v1.5.refseq_genomic.cds.bed"
+exon_bed = "database/MANE.GRCh38.v1.5.refseq_genomic.exon.bed"
+sha256 = "59e5ff1c794a70de777e553ab67062b316578d41287cd898ee1da2827527969a"
+
+[[datasets]]
+name = "HGNC"
+url = "https://storage.googleapis.com/public-download-files/hgnc/archive/archive/monthly/tsv/hgnc_complete_set_2025-12-05.tsv"
+path = "database/hgnc_complete_set.tsv"
+sha256 = "d95ba441fcd6f835fc7a5821dfba45e7b1386cb0f8145a5ad0bf8cf74b46cf8e"
+
+[[datasets]]
+name = "transcripts_table"
+url = "https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/release_1.5/MANE.GRCh38.v1.5.summary.txt.gz"
+path = "database/MANE.GRCh38.v1.5.summary.txt.gz"
+sha256 = "d10ace2720681a3b2e0eefd9da4f551274a6b4141ac9bfd6a2565dfb6e9ad55c"
+
+[[datasets]]
+name = "clinvarV37"
+url = "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh37/weekly/clinvar_20260201.vcf.gz"
+path = "database/clinvar_grch37_20260201.vcf.gz"
+
+[[datasets]]
+name = "clinvarV37tbi"
+url = "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh37/weekly/clinvar_20260201.vcf.gz.tbi"
+path = "database/clinvar_grch37_20260201.vcf.gz.tbi"
+
+[[datasets]]
+name = "clinvarV38"
+url = "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/weekly/clinvar_20260201.vcf.gz"
+path = "database/clinvar_grch38_20260201.vcf.gz"
+
+[[datasets]]
+name = "clinvarV38tbi"
+url = "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/weekly/clinvar_20260201.vcf.gz.tbi"
+path = "database/clinvar_grch38_20260201.vcf.gz.tbi"
+
+[[datasets]]
+name = "fastaV38"
+url = "https://ftp.ensembl.org/pub/release-115/fasta/homo_sapiens/dna/Homo_sapiens.GRCh38.dna.primary_assembly.fa.gz"
+path = "database/Homo_sapiens.GRCh38.dna.primary_assembly.fa.gz"
+index = "database/Homo_sapiens.GRCh38.dna.primary_assembly.fa.fai"
+
+[[datasets]]
+name = "fastaV37"
+url = "https://ftp.ensembl.org/pub/release-75/fasta/homo_sapiens/dna/Homo_sapiens.GRCh37.75.dna.primary_assembly.fa.gz"
+path = "database/Homo_sapiens.GRCh37.dna.primary_assembly.fa.gz"
+index = "database/Homo_sapiens.GRCh37.dna.primary_assembly.fa.fai"
+
+[[datasets]]
+name = "repeatmasker_hg38"
+path = "database/hg38_repeatmasker.bed.gz"
+description = "UCSC RepeatMasker annotation for hg38 (rmsk table, BED format)"
+
+[[datasets]]
+name = "repeatmasker_hg19"
+path = "database/hg37_repeatmasker.bed.gz"
+description = "UCSC RepeatMasker annotation for hg19 (rmsk table, BED format)"
+
+[[acmg_sf]]
+version = "v3.2"
+genes = [
+    "ACTA2", "ACTC1", "APC", "APOB", "ATP7B",
+    "BAG3", "BMPR1A", "BRCA1", "BRCA2", "BTD",
+    "CACNA1S", "CASQ2", "COL3A1", "DES", "DSC2",
+    "DSG2", "DSP", "EPCAM", "FBN1", "FLNC",
+    "GAA", "GLA", "HFE", "HNF1A", "KCNH2",
+    "KCNQ1", "LDLR", "LMNA", "MAX", "MEN1",
+    "MLH1", "MSH2", "MSH6", "MUTYH", "MYBPC3",
+    "MYH11", "MYH7", "MYL2", "MYL3", "NF2",
+    "OTC", "PALB2", "PCSK9", "PKP2", "PMS2",
+    "PRKAG2", "PTEN", "RB1", "RBM20", "RET",
+    "RPE65", "RYR1", "RYR2", "SCN5A", "SDHAF2",
+    "SDHB", "SDHC", "SDHD", "SMAD3", "SMAD4",
+    "STK11", "TGFBR1", "TGFBR2", "TMEM127", "TMEM43",
+    "TNNC1", "TNNI3", "TNNT2", "TP53", "TPM1",
+    "TRDN", "TSC1", "TSC2", "TTN", "TTR",
+    "VHL", "WT1",
+]
+
+[[acmg_sf]]
+version = "v3.3"
+genes = [
+    "ABCD1", "ACTA2", "ACTC1", "APC", "APOB", "ATP7B",
+    "BAG3", "BMPR1A", "BRCA1", "BRCA2", "BTD",
+    "CACNA1S", "CASQ2", "COL3A1", "CYP27A1", "DES", "DSC2",
+    "DSG2", "DSP", "EPCAM", "FBN1", "FLNC",
+    "GAA", "GLA", "HFE", "HNF1A", "KCNH2",
+    "KCNQ1", "LDLR", "LMNA", "MAX", "MEN1",
+    "MLH1", "MSH2", "MSH6", "MUTYH", "MYBPC3",
+    "MYH11", "MYH7", "MYL2", "MYL3", "NF2",
+    "OTC", "PALB2", "PCSK9", "PKP2", "PLN", "PMS2",
+    "PRKAG2", "PTEN", "RB1", "RBM20", "RET",
+    "RPE65", "RYR1", "RYR2", "SCN5A", "SDHAF2",
+    "SDHB", "SDHC", "SDHD", "SMAD3", "SMAD4",
+    "STK11", "TGFBR1", "TGFBR2", "TMEM127", "TMEM43",
+    "TNNC1", "TNNI3", "TNNT2", "TP53", "TPM1",
+    "TRDN", "TSC1", "TSC2", "TTN", "TTR",
+    "VHL", "WT1",
+]
+
+[app]
+# Local-only by default. Container deployments explicitly override this.
+host = "127.0.0.1"
+port = 8889
+upload_dir = "uploads"
+output_dir = "output/web"
+max_upload_bytes = 104857600
+# Protect against highly compressed BED uploads expanding until disk exhaustion.
+max_decompressed_bytes = 1073741824
+
+# ClinVar 병원성 변이 커버리지 레포트
+[report]
+clinvar_vcf_grch37 = "clinvarV37"
+clinvar_vcf_grch38 = "clinvarV38"
+# Prefix fallback for custom CLNSIG policies; the explicit allow-list below is primary.
+pathogenic_clnsig_prefixes = ["Pathogenic", "Likely_pathogenic"]
+# Broad set: single submitter is intentionally included.
+allowed_clnrevstat = [
+    "criteria_provided,_multiple_submitters,_no_conflicts",
+    "criteria_provided,_single_submitter",
+    "practice_guideline",
+    "reviewed_by_expert_panel",
+]
+# Explicit aggregate classifications. Pathogenic/likely pathogenic low-
+# penetrance terms are included because penetrance does not remove the need to
+# inspect their coordinates. Risk-allele and conflicting terms remain excluded.
+pathogenic_clnsig_allow_list = [
+    "Pathogenic",
+    "Likely_pathogenic",
+    "Pathogenic/Likely_pathogenic",
+    "Pathogenic,_low_penetrance",
+    "Likely_pathogenic,_low_penetrance",
+    "Likely_pathogenic/Likely_pathogenic,_low_penetrance",
+    "Likely_pathogenic/Pathogenic,_low_penetrance",
+    "Pathogenic/Pathogenic,_low_penetrance",
+    "Pathogenic/Likely_pathogenic,_low_penetrance",
+    "Pathogenic/Likely_pathogenic/Pathogenic,_low_penetrance",
+]
+# Literal small-variant limit: max(len(REF), len(ALT)); symbolic ALT is excluded.
+max_variant_length = 20
+# ClinVar inclusion uses original BED OR the selected-gene evaluation reference.
+# Reference padding is supplied explicitly by --padding.
+# Composite score uses broad ClinVar coverage (cv_all_pct) by policy.
+composite_clinvar_metric = "cv_all_pct"
+# Gene selection: minimum raw BED overlap of a gene's primary transcript feature
+# union. Feature completeness is still judged at 100% within selected genes.
+mane_cds_coverage_threshold = 0.5
+# Historical comparison threshold; use explicitly as a sensitivity analysis.
+mane_cds_sensitivity_threshold = 0.9
+# Original BED coverage is always unpadded. CLI --padding extends the ClinVar
+# evaluation reference; this compatibility key does not override CLI defaults.
+normalization_padding_bp = 0
+# Descriptive benchmark score only; it is not a clinically validated endpoint.
+# The three non-negative weights must sum to 1.0.
+composite_score_weights = { cv_all_pct = 0.4, mane_cds_pct = 0.3, mane_avg_bp_pct = 0.3 }
+output_dir = "output/report"
+
+[igv_reports]
+max_regions = 10
+regions_per_page = 10
+flanking_bp = 1000
+enabled = true
+generation_timeout_sec = 120
+
+[padding_estimation]
+min_region_bp = 30
+
+[cache]
+enabled = true
+cache_dir = "cache"
+
+# ── Benchmark panels (UCSC exomeProbesets track, Target Regions only) ──────
+# Probe footprint ("Covered") variants intentionally excluded.
+# Fetched via: uv run fetch_panels
+
+# ── hg38 ──────────────────────────────────────────────────────────────────
+[[benchmark_panels]]
+name = "agilent_sureselect_v7_hg38"
+label = "Agilent SureSelect All Exon V7 Target Regions"
+genome = "hg38"
+track = "Agilent_Human_Exon_V7_Regions"
+path = "benchmark/panels/grch38/agilent_sureselect_v7_hg38.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "agilent_sureselect_v6_hg38"
+label = "Agilent SureSelect All Exon V6 r2 Target Regions"
+genome = "hg38"
+track = "Agilent_Human_Exon_V6_Regions"
+path = "benchmark/panels/grch38/agilent_sureselect_v6_hg38.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "agilent_sureselect_v6_utr_hg38"
+label = "Agilent SureSelect All Exon V6 + UTR r2 Target Regions"
+genome = "hg38"
+track = "Agilent_Human_Exon_V6_UTRs_Regions"
+path = "benchmark/panels/grch38/agilent_sureselect_v6_utr_hg38.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "agilent_sureselect_v6_cosmic_hg38"
+label = "Agilent SureSelect All Exon V6 + COSMIC r2 Target Regions"
+genome = "hg38"
+track = "Agilent_Human_Exon_V6_COSMIC_Regions"
+path = "benchmark/panels/grch38/agilent_sureselect_v6_cosmic_hg38.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "agilent_sureselect_v5_utr_hg38"
+label = "Agilent SureSelect All Exon V5 + UTRs Target Regions"
+genome = "hg38"
+track = "Agilent_Human_Exon_V5_UTRs_Regions"
+path = "benchmark/panels/grch38/agilent_sureselect_v5_utr_hg38.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "agilent_sureselect_v4_hg38"
+label = "Agilent SureSelect All Exon V5 (S04380110) Regions (= Covered)"  # UCSC track name says V4; design S04380110 is V5 (2026-10-14)
+genome = "hg38"
+track = "Agilent_Human_Exon_V4_Regions"
+path = "benchmark/panels/grch38/agilent_sureselect_v4_hg38.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "agilent_sureselect_focused_hg38"
+label = "Agilent SureSelect Focused Exome Target Regions"
+genome = "hg38"
+track = "Agilent_Human_Exon_Focused_Regions"
+path = "benchmark/panels/grch38/agilent_sureselect_focused_hg38.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "agilent_cre_v2_hg38"
+label = "Agilent SureSelect Clinical Research Exome V2 Target Regions"
+genome = "hg38"
+track = "Agilent_Human_Exon_Clinical_Research_V2_Regions"
+path = "benchmark/panels/grch38/agilent_cre_v2_hg38.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "roche_seqcap_medexome_empirical_hg38"
+label = "Roche SeqCap EZ MedExome Empirical Target Regions"
+genome = "hg38"
+track = "SeqCap-EZ_MedExome_hg19_empirical_targets"
+path = "benchmark/panels/grch38/roche_seqcap_medexome_empirical_hg38.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "roche_seqcap_medexome_mito_empirical_hg38"
+label = "Roche SeqCap EZ MedExome + Mito Empirical Target Regions"
+genome = "hg38"
+track = "SeqCap-EZ_MedExomePlusMito_hg19_empirical_targets"
+path = "benchmark/panels/grch38/roche_seqcap_medexome_mito_empirical_hg38.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "roche_kapa_hyperexome_hg38"
+label = "Roche KAPA HyperExome Primary Target Regions"
+genome = "hg38"
+track = "KAPA_HyperExome_hg38_primary_targets"
+path = "benchmark/panels/grch38/roche_kapa_hyperexome_hg38.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "twist_exome_2.0_hg38"
+label = "Twist Exome 2.0 Panel Target Regions"
+genome = "hg38"
+track = "Twist_Exome_Target2"
+path = "benchmark/panels/grch38/twist_exome_2.0_hg38.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "twist_core_exome_hg38"
+label = "Twist Core Exome Panel Target Regions"
+genome = "hg38"
+track = "Twist_Exome_Target"
+path = "benchmark/panels/grch38/twist_core_exome_hg38.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "twist_comprehensive_exome_hg38"
+label = "Twist Comprehensive Exome Panel Target Regions"
+genome = "hg38"
+track = "Twist_Comp_Exome_Target"
+path = "benchmark/panels/grch38/twist_comprehensive_exome_hg38.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "idt_xgen_v2_ucsc_hg38"
+label = "IDT xGen Exome Research Panel V2 Target Regions"
+genome = "hg38"
+track = "xGen_Research_Targets_V2"
+path = "benchmark/panels/grch38/idt_xgen_v2_ucsc_hg38.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "idt_xgen_v1_hg38"
+label = "IDT xGen Exome Research Panel V1 Target Regions"
+genome = "hg38"
+track = "xGen_Research_Targets_V1"
+path = "benchmark/panels/grch38/idt_xgen_v1_hg38.bed"
+source = "ucsc_exomeProbesets"
+
+# ── hg19 ──────────────────────────────────────────────────────────────────
+[[benchmark_panels]]
+name = "agilent_sureselect_v7_hg19"
+label = "Agilent SureSelect All Exon V7 Target Regions"
+genome = "hg19"
+track = "Agilent_Human_Exon_V7_Regions"
+path = "benchmark/panels/grch37/agilent_sureselect_v7_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "agilent_sureselect_v6_hg19"
+label = "Agilent SureSelect All Exon V6 r2 Target Regions"
+genome = "hg19"
+track = "Agilent_Human_Exon_V6_Regions"
+path = "benchmark/panels/grch37/agilent_sureselect_v6_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "agilent_sureselect_v6_utr_hg19"
+label = "Agilent SureSelect All Exon V6 + UTR r2 Target Regions"
+genome = "hg19"
+track = "Agilent_Human_Exon_V6_UTRs_Regions"
+path = "benchmark/panels/grch37/agilent_sureselect_v6_utr_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "agilent_sureselect_v6_cosmic_hg19"
+label = "Agilent SureSelect All Exon V6 + COSMIC r2 Target Regions"
+genome = "hg19"
+track = "Agilent_Human_Exon_V6_COSMIC_Regions"
+path = "benchmark/panels/grch37/agilent_sureselect_v6_cosmic_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "agilent_sureselect_v5_hg19"
+label = "Agilent SureSelect All Exon V5 Target Regions"
+genome = "hg19"
+track = "Agilent_Human_Exon_V5_Regions"
+path = "benchmark/panels/grch37/agilent_sureselect_v5_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "agilent_sureselect_v5_utr_hg19"
+label = "Agilent SureSelect All Exon V5 + UTRs Target Regions"
+genome = "hg19"
+track = "Agilent_Human_Exon_V5_UTRs_Regions"
+path = "benchmark/panels/grch37/agilent_sureselect_v5_utr_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "agilent_sureselect_v4_hg19"
+label = "Agilent SureSelect All Exon V4 Target Regions"
+genome = "hg19"
+track = "Agilent_Human_Exon_V4_Regions"
+path = "benchmark/panels/grch37/agilent_sureselect_v4_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "agilent_sureselect_v4_utr_hg19"
+label = "Agilent SureSelect All Exon V4 + UTRs Target Regions"
+genome = "hg19"
+track = "Agilent_Human_Exon_V4_UTRs_Regions"
+path = "benchmark/panels/grch37/agilent_sureselect_v4_utr_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "agilent_sureselect_focused_hg19"
+label = "Agilent SureSelect Focused Exome Target Regions"
+genome = "hg19"
+track = "Agilent_Human_Exon_Focused_Regions"
+path = "benchmark/panels/grch37/agilent_sureselect_focused_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "agilent_cre_v2_hg19"
+label = "Agilent SureSelect Clinical Research Exome V2 Target Regions"
+genome = "hg19"
+track = "Agilent_Human_Exon_Clinical_Research_V2_Regions"
+path = "benchmark/panels/grch37/agilent_cre_v2_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "agilent_cre_hg19"
+label = "Agilent SureSelect Clinical Research Exome Target Regions"
+genome = "hg19"
+track = "Agilent_Human_Exon_Clinical_Research_Regions"
+path = "benchmark/panels/grch37/agilent_cre_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "roche_seqcap_v3_hg19"
+label = "Roche SeqCap EZ Exome V3 Primary Target Regions"
+genome = "hg19"
+track = "SeqCap_EZ_Exome_v3_hg19_primary"
+path = "benchmark/panels/grch37/roche_seqcap_v3_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "roche_seqcap_v3_utr_hg19"
+label = "Roche SeqCap EZ Exome V3 + UTR Primary Target Regions"
+genome = "hg19"
+track = "SeqCap_EZ_ExomeV3_Plus_UTR_hg19_primary_annotated"
+path = "benchmark/panels/grch37/roche_seqcap_v3_utr_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "roche_seqcap_medexome_empirical_hg19"
+label = "Roche SeqCap EZ MedExome Empirical Target Regions"
+genome = "hg19"
+track = "SeqCap-EZ_MedExome_hg19_empirical_targets"
+path = "benchmark/panels/grch37/roche_seqcap_medexome_empirical_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "roche_seqcap_medexome_mito_empirical_hg19"
+label = "Roche SeqCap EZ MedExome + Mito Empirical Target Regions"
+genome = "hg19"
+track = "SeqCap-EZ_MedExomePlusMito_hg19_empirical_targets"
+path = "benchmark/panels/grch37/roche_seqcap_medexome_mito_empirical_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "roche_kapa_hyperexome_hg19"
+label = "Roche KAPA HyperExome Primary Target Regions"
+genome = "hg19"
+track = "KAPA_HyperExome_hg19_primary_targets"
+path = "benchmark/panels/grch37/roche_kapa_hyperexome_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "illumina_trusight_exome_hg19"
+label = "Illumina TruSight Exome Target Regions"
+genome = "hg19"
+track = "trusight_exome_manifest_a"
+path = "benchmark/panels/grch37/illumina_trusight_exome_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "illumina_trusight_one_v1_hg19"
+label = "Illumina TruSight ONE V1.1 Target Regions"
+genome = "hg19"
+track = "TruSight_One_v1"
+path = "benchmark/panels/grch37/illumina_trusight_one_v1_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "illumina_trusight_one_expanded_v2_hg19"
+label = "Illumina TruSight ONE Expanded V2.0 Target Regions"
+genome = "hg19"
+track = "TSOne_Expanded_BED_v2"
+path = "benchmark/panels/grch37/illumina_trusight_one_expanded_v2_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "illumina_nextera_rapid_exome_v1_hg19"
+label = "Illumina Nextera Rapid Capture Exome V1.2 Target Regions"
+genome = "hg19"
+track = "nexterarapidcapture_exome_targetedregions_v1"
+path = "benchmark/panels/grch37/illumina_nextera_rapid_exome_v1_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "illumina_nextera_rapid_exome_hg19"
+label = "Illumina Nextera Rapid Capture Exome Target Regions"
+genome = "hg19"
+track = "nexterarapidcapture_exome_targetedregions"
+path = "benchmark/panels/grch37/illumina_nextera_rapid_exome_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "illumina_nextera_expanded_exome_hg19"
+label = "Illumina Nextera Rapid Capture Expanded Exome Target Regions"
+genome = "hg19"
+track = "nexterarapidcapture_expandexome_targetedregions"
+path = "benchmark/panels/grch37/illumina_nextera_expanded_exome_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "illumina_nextera_dna_exome_hg19"
+label = "Illumina Nextera DNA Exome V1.2 Target Regions"
+genome = "hg19"
+track = "nextera-dna-exome-targeted-regions-manifest-v1-2"
+path = "benchmark/panels/grch37/illumina_nextera_dna_exome_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "illumina_ampliseq_exome_hg19"
+label = "Illumina AmpliSeq Exome Panel Target Regions"
+genome = "hg19"
+track = "AmpliSeq-Target"
+path = "benchmark/panels/grch37/illumina_ampliseq_exome_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "mgi_easy_exome_v5_hg19"
+label = "MGI Easy Exome Capture V5 Target Regions"
+genome = "hg19"
+track = "MGI_Exome_Capture_V5"
+path = "benchmark/panels/grch37/mgi_easy_exome_v5_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "mgi_easy_exome_v4_hg19"
+label = "MGI Easy Exome Capture V4 Target Regions"
+genome = "hg19"
+track = "MGI_Exome_Capture_V4"
+path = "benchmark/panels/grch37/mgi_easy_exome_v4_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "idt_xgen_v2_hg19"
+label = "IDT xGen Exome Research Panel V2.0 Target Regions"
+genome = "hg19"
+track = "xGen_research_Targets_V2"
+path = "benchmark/panels/grch37/idt_xgen_v2_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "idt_xgen_v1_hg19"
+label = "IDT xGen Exome Research Panel V1.0 Target Regions"
+genome = "hg19"
+track = "xGen_Research_Targets"
+path = "benchmark/panels/grch37/idt_xgen_v1_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "twist_exome_2.0_hg19"
+label = "Twist Exome 2.0 Panel Target Regions"
+genome = "hg19"
+track = "Twist_Exome_Target2"
+path = "benchmark/panels/grch37/twist_exome_2.0_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "twist_core_exome_hg19"
+label = "Twist Core Exome Panel Target Regions"
+genome = "hg19"
+track = "Twist_Exome_Target"
+path = "benchmark/panels/grch37/twist_core_exome_hg19.bed"
+source = "ucsc_exomeProbesets"
+
+[[benchmark_panels]]
+name = "twist_comprehensive_exome_hg19"
+label = "Twist Comprehensive Exome Panel Target Regions"
+genome = "hg19"
+track = "Twist_Comp_Exome_Target"
+path = "benchmark/panels/grch37/twist_comprehensive_exome_hg19.bed"
+source = "ucsc_exomeProbesets"

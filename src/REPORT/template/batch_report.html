@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        @page { size: A4 landscape; margin: 15mm; }
+        body { font-family: 'Pretendard', 'Noto Sans KR', sans-serif; color: #333; line-height: 1.6; max-width: 1400px; margin: 0 auto; padding: 20px; }
+        .header { border-bottom: 3px solid #1a73e8; padding-bottom: 10px; margin-bottom: 30px; }
+        .title { font-size: 28px; color: #1a73e8; margin: 0; }
+        .subtitle { font-size: 14px; color: #666; margin-top: 5px; }
+        .meta-info { text-align: right; font-size: 12px; color: #666; }
+
+        .section { margin-top: 35px; }
+        .section h3 { color: #1a73e8; border-left: 4px solid #1a73e8; padding-left: 10px; }
+
+        .desc-box { background: #f0f4ff; border-left: 4px solid #1a73e8; padding: 12px 16px; margin: 10px 0; border-radius: 0 6px 6px 0; font-size: 13px; line-height: 1.7; }
+
+        /* Vendor summary chips */
+        .vendor-chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+        .vendor-chip { padding: 4px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; color: white; }
+
+        /* Ranking table */
+        .table-scroll { max-height: 700px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 6px; margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        thead th { background-color: #1a73e8; color: white; padding: 10px 6px; text-align: center; position: sticky; top: 0; z-index: 1; }
+        thead th:nth-child(1) { width: 40px; }
+        td { border: 1px solid #dee2e6; padding: 7px 5px; text-align: center; }
+        td.left { text-align: left; padding-left: 10px; }
+        tr:nth-child(even) { background-color: #f8f9fa; }
+        tr:hover { background-color: #e3ecff; }
+
+        /* Score coloring */
+        .score-high  { color: #1a7a3c; font-weight: 700; }
+        .score-mid   { color: #856404; font-weight: 600; }
+        .score-low   { color: #8a1515; }
+
+        /* Risk badge */
+        .risk-high { color: #dc3545; font-weight: 700; }
+        .risk-ok   { color: #28a745; }
+
+        /* Probe BED flag */
+        .probe-flag { cursor: help; font-size: 14px; }
+        .probe-strong { color: #856404; }
+        .probe-possible { color: #aaa; }
+
+        /* Charts */
+        .charts-row { display: flex; gap: 24px; justify-content: center; align-items: flex-start; flex-wrap: wrap; margin: 20px 0; }
+        .chart-container { flex: 1; min-width: 420px; max-width: 680px; text-align: center; }
+        .chart-container img { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 6px; }
+        .chart-caption { font-size: 11px; color: #888; margin-top: 6px; }
+
+        .footer { margin-top: 40px; padding-top: 15px; border-top: 1px solid #dee2e6; font-size: 11px; color: #999; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1 class="title">Exome Panel Batch Benchmarking Report</h1>
+        <div class="subtitle">All benchmark panels — {{ genome_build }} | {{ panel_count }} panels</div>
+        <div class="meta-info">Generated: {{ date }} | Build: {{ genome_build }}</div>
+    </div>
+
+    <!-- Vendor summary -->
+    <div class="vendor-chips">
+        {% for vendor in vendors %}
+        <span class="vendor-chip" style="background-color: {{ vendor_colors.get(vendor, '#adb5bd') }}">
+            {{ vendor }} ({{ vendor_counts[vendor] }})
+        </span>
+        {% endfor %}
+    </div>
+
+    <!-- Section 1: Ranking Table -->
+    <div class="section">
+        <h3>1. Panel Rankings by Composite Score</h3>
+        <div class="desc-box">
+            Composite Score = 0.4 × CV All % + 0.3 × MANE CDS % + 0.3 × MANE BP %.
+            CV All %: all ClinVar P/LP variants. CV Strict %: multi-submitter + expert only (no single-submitter). CV MANE %: MANE-gene variants only (reference).
+            Panels are sorted from highest to lowest. ClinVar: pathogenic/likely-pathogenic variants with ≥1 submitter review.
+            MANE: MANE Select + MANE Plus Clinical CDS regions.
+        </div>
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Vendor</th>
+                        <th>Series</th>
+                        <th>Ver.</th>
+                        <th>Flags</th>
+                        <th title="🔬 = Probe BED suspected (intra-exon gap ratio > 20%)">BED</th>
+                        <th>Size (Mb)</th>
+                        <th title="ClinVar P/LP coverage: all variants">CV All %</th>
+                        <th title="Multi-submitter + expert panel only (no single-submitter)">CV Strict %</th>
+                        <th title="ClinVar P/LP coverage: MANE genes only">CV MANE %</th>
+                        <th>MANE CDS %</th>
+                        <th>MANE BP %</th>
+                        <th>Composite</th>
+                        <th>High Risk</th>
+                        <th>OK Genes</th>
+                        <th>Total Genes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in ranking_rows %}
+                    <tr>
+                        <td><strong>{{ row.rank }}</strong></td>
+                        <td>{{ row.vendor }}</td>
+                        <td class="left">{{ row.series }}</td>
+                        <td>{{ row.version }}</td>
+                        <td>{{ row.flags }}</td>
+                        <td title="Intra-exon gap ratio: {{ row.probe_gap_pct }}%">
+                            {% if row.probe_level == "strong" %}
+                            <span class="probe-flag probe-strong" title="Probe BED 강력 의심 (엑손내갭 {{ row.probe_gap_pct }}%) — target BED로 재분석 권장">🔬</span>
+                            {% elif row.probe_level == "possible" %}
+                            <span class="probe-flag probe-possible" title="Probe BED 가능성 (엑손내갭 {{ row.probe_gap_pct }}%)">🔬</span>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td>{{ row.total_bp_mb }}</td>
+                        <td>{{ "%.1f"|format(row.cv_all_pct) }}</td>
+                        <td>{{ "%.1f"|format(row.cv_strict_pct) }}</td>
+                        <td>{{ "%.1f"|format(row.cv_mane_pct) }}</td>
+                        <td>{{ "%.1f"|format(row.mane_cds_pct) }}</td>
+                        <td>{{ "%.1f"|format(row.mane_avg_bp_pct) }}</td>
+                        <td class="{% if row.composite_score >= 90 %}score-high{% elif row.composite_score >= 75 %}score-mid{% else %}score-low{% endif %}">
+                            {{ row.composite_score }}
+                        </td>
+                        <td class="{% if row.high_risk > 0 %}risk-high{% else %}risk-ok{% endif %}">{{ row.high_risk }}</td>
+                        <td>{{ row.ok_count }}</td>
+                        <td>{{ row.total_genes }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section 2: Charts -->
+    <div class="section">
+        <h3>2. Coverage Analysis Charts</h3>
+        <div class="charts-row">
+            <div class="chart-container">
+                <img src="data:image/png;base64,{{ trend_chart_b64 }}" alt="Version Trend Chart">
+                <div class="chart-caption">
+                    Version trend by vendor series. Lines connect panels within the same product series across versions.
+                </div>
+            </div>
+            <div class="chart-container">
+                <img src="data:image/png;base64,{{ scatter_chart_b64 }}" alt="Size vs Score Scatter">
+                <div class="chart-caption">
+                    Panel size (total covered Mb) vs composite score. Points in the upper-left are efficient panels.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        clin-bed batch benchmarking report &mdash; {{ genome_build }} &mdash; {{ date }}<br>
+        Composite Score = 0.4 &times; CV All% + 0.3 &times; MANE CDS% + 0.3 &times; MANE BP%
+    </div>
+</body>
+</html>

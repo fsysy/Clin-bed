@@ -1,0 +1,35 @@
+services:
+  downloader:
+    build: .
+    profiles: ["tools"]
+    volumes:
+      - ./database:/app/database
+    command: download
+
+  reporter:
+    build: .
+    profiles: ["tools"]
+    entrypoint: ["report"]
+    volumes:
+      - ./database:/app/database
+      - ./output:/app/output
+      - ./uploads:/app/uploads
+    command: ["--help"]
+
+  webapp:
+    image: ${CLIN_BED_IMAGE:-clin-bed:0.2.0}
+    build:
+      context: .
+      args:
+        APP_VERSION: "0.2.0"
+        APP_REVISION: ${CLIN_BED_REVISION:-unknown}
+    restart: unless-stopped
+    ports:
+      - "${CLIN_BED_BIND_HOST:-127.0.0.1}:8889:8889"
+    environment:
+      CLIN_BED_HOST: "0.0.0.0"
+    volumes:
+      - ./database:/app/database
+      - ./output:/app/output
+      - ./uploads:/app/uploads
+    command: webapp

@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+{% block title %}Metrics Guide — clin-bed{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-2xl font-bold text-gray-900">Metrics Guide</h1>
+    <p class="text-sm text-gray-500 mt-1">Detailed descriptions of all coverage metrics, report sections, and options used in clin-bed.</p>
+</div>
+
+<div class="space-y-8">
+
+    <!-- Report Types -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">Report Types</h2>
+        <div class="space-y-4 text-sm text-gray-700">
+            <div>
+                <h3 class="font-semibold text-red-600">ClinVar Report</h3>
+                <p>Analyzes how well a panel BED file covers <strong>ClinVar pathogenic and likely pathogenic variants</strong>. Variants are filtered by clinical significance (Pathogenic, Likely_pathogenic) and review status (multiple submitters, expert panel, practice guideline). Coverage is computed at variant, gene, and chromosome levels.</p>
+            </div>
+            <div>
+                <h3 class="font-semibold text-blue-600">MANE Report</h3>
+                <p>Evaluates panel coverage of <strong>MANE (Matched Annotation from NCBI and EBI) transcript CDS regions</strong>. Primary metrics use only resolved MANE_Select transcripts; MANE_Plus_Clinical, canonical fallback, and unresolved candidates are reported separately. Coverage is computed at base-pair level for each CDS exon.</p>
+            </div>
+            <div>
+                <h3 class="font-semibold text-emerald-600">Integrated Report</h3>
+                <p>Combines ClinVar pathogenic variant coverage and the selected genes' MANE Select and MANE Plus Clinical CDS coverage into a <strong>unified gene-level risk classification</strong>. Fallback classes are reported separately. Genes are classified as: <span class="text-green-600 font-medium">OK</span> (both fully covered), <span class="text-red-600 font-medium">High Risk</span> (both incomplete), <span class="text-orange-600 font-medium">Variant Gap</span> (ClinVar incomplete), <span class="text-yellow-600 font-medium">CDS Gap</span> (MANE partially incomplete), or <span class="text-gray-400 font-medium">No Data</span> (gene not targeted by panel).</p>
+            </div>
+            <div>
+                <h3 class="font-semibold text-violet-600">ACMG SF Report</h3>
+                <p>Focused analysis on <strong>ACMG Secondary Findings genes</strong> (v3.2: 78 genes, v3.3: 81 genes). Evaluates both ClinVar pathogenic variant coverage and MANE CDS coverage for each SF gene. The SF Score represents the percentage of genes with 100% dual coverage. Genes with no ClinVar pathogenic variants are considered ClinVar-satisfied for the "Fully Covered" classification.</p>
+            </div>
+            <div>
+                <h3 class="font-semibold text-amber-600">Panel Compare</h3>
+                <p>Benchmarks <strong>2-3 panel BED files</strong> side by side. Generates comparative statistics, Venn diagrams for coverage overlap, composite ranking scores, and identifies panel-specific gaps.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Key Metrics -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">Key Metrics</h2>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200">
+                        <th class="px-4 py-3 w-1/4">Metric</th>
+                        <th class="px-4 py-3 w-1/6">Report(s)</th>
+                        <th class="px-4 py-3">Description</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    <tr>
+                        <td class="px-4 py-3 font-medium">Total Pathogenic Variants</td>
+                        <td class="px-4 py-3 text-gray-500">ClinVar</td>
+                        <td class="px-4 py-3 text-gray-600">Number of ClinVar variants classified as Pathogenic or Likely_pathogenic with sufficient review evidence, after filtering by CLNREVSTAT and variant length (&le;20bp).</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium">Covered / Uncovered</td>
+                        <td class="px-4 py-3 text-gray-500">ClinVar</td>
+                        <td class="px-4 py-3 text-gray-600">Count of pathogenic variants that fall within (covered) or outside (uncovered) the panel BED regions. Determined by direct BED intersection of each variant's genomic position.</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium">Coverage Rate (%)</td>
+                        <td class="px-4 py-3 text-gray-500">ClinVar</td>
+                        <td class="px-4 py-3 text-gray-600">Percentage of pathogenic variants covered by the panel: covered / total &times; 100.</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium">Total Genes / Covered Genes</td>
+                        <td class="px-4 py-3 text-gray-500">MANE</td>
+                        <td class="px-4 py-3 text-gray-600">Genes are selected by total raw BED overlap across the priority transcript feature union. Individual feature completeness requires 100%.</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium">Total CDS / Covered CDS</td>
+                        <td class="px-4 py-3 text-gray-500">MANE</td>
+                        <td class="px-4 py-3 text-gray-600">Total CDS exons across all representative transcripts, and how many overlap with panel BED regions.</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium">Gene / CDS Coverage (%)</td>
+                        <td class="px-4 py-3 text-gray-500">MANE</td>
+                        <td class="px-4 py-3 text-gray-600">Percentage of genes or CDS exons covered. Gene-level counts any overlap; CDS-level counts each exon individually.</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium">Risk Classification</td>
+                        <td class="px-4 py-3 text-gray-500">Integrated, Compare</td>
+                        <td class="px-4 py-3 text-gray-600">
+                            <strong>OK</strong>: ClinVar 100% + MANE 100%.
+                            <strong>High Risk</strong>: both incomplete (partial ClinVar + incomplete MANE coordinate endpoint). Primary MANE completeness requires 100% CDS coordinate inclusion; 90% is sensitivity only.
+                            <strong>Variant Gap</strong>: ClinVar &lt;100%, MANE OK.
+                            <strong>CDS Gap</strong>: MANE partially incomplete, ClinVar OK.
+                            <strong>No Data</strong>: gene not targeted by panel (0% MANE CDS coverage, or no ClinVar/MANE data at all).
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium">SF Score (%)</td>
+                        <td class="px-4 py-3 text-gray-500">ACMG SF</td>
+                        <td class="px-4 py-3 text-gray-600">Percentage of ACMG SF genes that are fully covered on both ClinVar and MANE dimensions. Genes with no ClinVar pathogenic variants are considered ClinVar-satisfied.</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium">Composite Score</td>
+                        <td class="px-4 py-3 text-gray-500">Compare</td>
+                        <td class="px-4 py-3 text-gray-600">Weighted ranking metric: 0.4 &times; ClinVar Coverage + 0.3 &times; MANE CDS Coverage + 0.3 &times; MANE bp Coverage. Higher = better clinical coverage.</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium">CLNREVSTAT</td>
+                        <td class="px-4 py-3 text-gray-500">ClinVar</td>
+                        <td class="px-4 py-3 text-gray-600">ClinVar review status indicating the level of evidence. Only variants with trusted review levels are included (e.g., multiple submitters, expert panel).</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Uncovered Variant Reason Codes -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">Uncovered Variant Reason Codes</h2>
+        <p class="text-sm text-gray-500 mb-3">When a ClinVar pathogenic variant is not covered by the panel BED, one of the following reason codes is assigned based on ClinVar molecular consequence (MC), distance to nearest CDS, and MANE transcript availability. Appears in ClinVar, Integrated, and ACMG SF reports.</p>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200">
+                        <th class="px-4 py-3 w-1/4">Code</th>
+                        <th class="px-4 py-3">Description</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    <tr>
+                        <td class="px-4 py-3 font-medium text-blue-700">INTRONIC</td>
+                        <td class="px-4 py-3 text-gray-600">Variant is an intronic variant according to ClinVar MC field. Typically not captured by CDS-targeting panels.</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium text-blue-700">UTR</td>
+                        <td class="px-4 py-3 text-gray-600">Variant is in a 5' or 3' UTR region. Not covered when the panel targets only CDS.</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium text-blue-700">NON_CODING</td>
+                        <td class="px-4 py-3 text-gray-600">Variant is in a non-coding transcript region (e.g., lncRNA, processed_pseudogene).</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium text-blue-700">UPSTREAM</td>
+                        <td class="px-4 py-3 text-gray-600">Variant is upstream of the gene (upstream_gene_variant in MC).</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium text-blue-700">DOWNSTREAM</td>
+                        <td class="px-4 py-3 text-gray-600">Variant is downstream of the gene (downstream_gene_variant in MC).</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium text-blue-700">NO_MANE_TR</td>
+                        <td class="px-4 py-3 text-gray-600">The gene has no MANE transcript in the reference GTF, so the variant cannot be mapped to a MANE CDS.</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium text-blue-700">DISTAL_CDS_<em>N</em>bp</td>
+                        <td class="px-4 py-3 text-gray-600">Variant is <em>N</em> bp away from the nearest CDS region. The panel may not extend far enough to cover it.</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium text-blue-700">PANEL_GAP</td>
+                        <td class="px-4 py-3 text-gray-600">Variant is within or near a CDS exon but the panel simply does not cover the region. Indicates a true gap in panel design.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- BED Padding Estimation -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">BED Boundary Sensitivity</h2>
+        <p class="text-sm text-gray-500 mb-3">Exon/CDS coverage always uses raw BED against unpadded selected-transcript features. ClinVar uses the selected-gene eligible set and raw OR padded-reference inclusion; the reference is each selected gene's primary transcript plus its MANE Plus Clinical transcripts. Reference padding does not change exon/CDS coverage and does not establish analytical detectability. The estimator describes the supplied BED and does not remove any undocumented manufacturer expansion. CDS regions smaller than 30 bp are excluded from this estimator.</p>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-xs text-gray-500 uppercase tracking-wider border-b border-gray-200">
+                        <th class="px-4 py-3 w-1/4">Metric</th>
+                        <th class="px-4 py-3">Description</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    <tr>
+                        <td class="px-4 py-3 font-medium">Median Padding</td>
+                        <td class="px-4 py-3 text-gray-600">The median distance (bp) by which user BED boundaries differ from CDS boundaries. Represents the typical padding level.</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium">Mean Padding</td>
+                        <td class="px-4 py-3 text-gray-600">The average distance (bp). May be skewed by outliers compared to the median.</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium">Std Dev</td>
+                        <td class="px-4 py-3 text-gray-600">Standard deviation of padding values. Low values indicate consistent padding across all regions; high values suggest inconsistent design.</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium">Min / Max</td>
+                        <td class="px-4 py-3 text-gray-600">The minimum and maximum observed padding values across all overlapping CDS-BED region pairs.</td>
+                    </tr>
+                    <tr>
+                        <td class="px-4 py-3 font-medium">Assessment</td>
+                        <td class="px-4 py-3 text-gray-600">
+                            Automatic classification of the BED file type:
+                            <ul class="mt-1 ml-4 list-disc text-xs text-gray-500">
+                                <li><strong>Exact target BED</strong> — median 0, std &lt; 5: BED regions align precisely with CDS boundaries.</li>
+                                <li><strong>Target BED with light padding</strong> — median &lt; 20, std &lt; 10: Slight extension, typical of target BED with minimal padding.</li>
+                                <li><strong>Moderate padding (likely probe/capture BED)</strong> — median &le; 100, std &lt; 30: Extended regions consistent with probe or capture design.</li>
+                                <li><strong>Heavy padding</strong> — median &gt; 100: Large extensions, may not be a standard target BED.</li>
+                                <li><strong>Inconsistent padding</strong> — std &gt; 50: Highly variable padding; verify BED file correctness.</li>
+                            </ul>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- MANE Plus Clinical -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">MANE Plus Clinical Coverage</h2>
+        <p class="text-sm text-gray-500 mb-3">Some genes have an additional MANE Plus Clinical transcript representing an alternative isoform with established clinical significance. This section evaluates how well the panel covers these alternative transcripts in the GENCODE v48 embedded MANE annotation.</p>
+        <div class="space-y-3 text-sm text-gray-700">
+            <div>
+                <span class="font-semibold">Select vs Plus Clinical Comparison</span> — Side-by-side comparison of CDS coverage between the primary MANE Select transcript and the Plus Clinical transcript for each gene. Differences highlight regions unique to the clinical isoform.
+            </div>
+            <div>
+                <span class="font-semibold">Include MANE Plus Clinical</span> — Dashboard checkbox option. When enabled (default), the report includes a dedicated section analyzing Plus Clinical transcript coverage.
+            </div>
+        </div>
+    </div>
+
+    <!-- Options -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">Dashboard Options</h2>
+        <div class="space-y-3 text-sm text-gray-700">
+            <div>
+                <span class="font-semibold">Genome Build</span> — Reference genome assembly version. <code class="bg-gray-100 px-1 rounded">GRCh38</code> (hg38) is the latest; <code class="bg-gray-100 px-1 rounded">GRCh37</code> (hg19) is the legacy build. Your BED file must match the selected build.
+            </div>
+            <div>
+                <span class="font-semibold">Feature</span> — Genomic feature type used for coverage analysis. <code class="bg-gray-100 px-1 rounded">CDS</code> targets coding sequences only; <code class="bg-gray-100 px-1 rounded">exon</code> includes UTRs and non-coding exon regions.
+            </div>
+            <div>
+                <span class="font-semibold">SF Version</span> — ACMG Secondary Findings gene list version. <code class="bg-gray-100 px-1 rounded">v3.3</code> (2023, 81 genes) adds ABCD1, CYP27A1, PLN over <code class="bg-gray-100 px-1 rounded">v3.2</code> (2021, 78 genes).
+            </div>
+            <div>
+                <span class="font-semibold">ClinVar Reference Padding (bp)</span> — Extends the ClinVar reference regions (selected genes' primary and Plus Clinical features) by N bases on both sides. The BED itself and exon/CDS coverage are never padded. Range: 0-30 bp.
+            </div>
+            <div>
+                <span class="font-semibold">Include MANE Plus Clinical</span> — When checked, the report includes a separate analysis of MANE Plus Clinical transcript coverage alongside the standard MANE Select analysis. Available in MANE and ACMG SF reports.
+            </div>
+        </div>
+    </div>
+
+    <!-- Gap Analysis -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">Gap Analysis (MANE Report)</h2>
+        <p class="text-sm text-gray-500 mb-3">Analyzes coverage gaps in partially covered genes to estimate the cause. Genes with 0% coverage (entirely off-target) are excluded from gap analysis.</p>
+        <div class="space-y-3 text-sm text-gray-700">
+            <div>
+                <span class="font-semibold">GC Content</span> — The percentage of guanine (G) and cytosine (C) bases in a gap region. High GC (&ge;65%) or low GC (&lt;25%) regions may cause sequencing bias and reduced coverage.
+            </div>
+            <div>
+                <span class="font-semibold">Repeat Fraction</span> — The fraction of a gap CDS region that overlaps with RepeatMasker-annotated repeat elements. Values &gt;0.5 suggest the gap may be caused by repetitive sequences making alignment difficult.
+            </div>
+            <div>
+                <span class="font-semibold">Repeat Types</span> — Categories of repeat elements (SINE, LINE, LTR, DNA transposons, etc.) found in gap regions. This helps identify the biological cause of coverage gaps.
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

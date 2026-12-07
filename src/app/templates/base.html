@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}clin-bed{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        slate_primary: '#8B94A3',
+                        neon: '#0FFF95',
+                        neon_dark: '#0CD47A',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .drag-active { border-color: #0FFF95 !important; background-color: rgba(15,255,149,0.05) !important; }
+    </style>
+</head>
+<body class="h-full bg-gray-50 text-gray-800">
+    <nav class="bg-gray-900 border-b border-gray-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-14">
+                <a href="/" class="flex items-center gap-2 text-white font-semibold text-lg tracking-tight">
+                    <span class="text-neon font-mono">&lt;/&gt;</span>
+                    <span>clin-bed</span>
+                </a>
+                <div class="flex items-center gap-6 text-sm">
+                    <a href="/" class="text-gray-300 hover:text-neon transition">Dashboard</a>
+                    <a href="/help" class="text-gray-300 hover:text-neon transition">Metrics Guide</a>
+                    <a href="/docs" class="text-gray-300 hover:text-neon transition" target="_blank">API Docs</a>
+                    <a href="/redoc" class="text-gray-300 hover:text-neon transition" target="_blank">ReDoc</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="border-t border-gray-200 mt-12">
+        <div class="max-w-7xl mx-auto px-4 py-4 text-center text-xs text-gray-400">
+            clin-bed &mdash; ClinVar &amp; MANE Transcript Coverage Analysis
+        </div>
+    </footer>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

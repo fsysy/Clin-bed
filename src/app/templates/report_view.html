@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Report {{ job.job_id }} — clin-bed{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+    <a href="/" class="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-neon_dark transition mb-4">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+        </svg>
+        Back to Dashboard
+    </a>
+
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">
+                {% if job.report_type == "clinvar" %}ClinVar Coverage Report
+                {% elif job.report_type == "mane" %}MANE Coverage Report
+                {% elif job.report_type == "integrated" %}Integrated Coverage Report
+                {% elif job.report_type == "acmg" %}ACMG SF Coverage Report
+                {% elif job.report_type == "compare" %}Panel Comparison Report
+                {% else %}Coverage Report{% endif %}
+            </h1>
+            <p class="text-sm text-gray-500 mt-1">
+                <span class="font-mono text-xs bg-gray-100 px-2 py-0.5 rounded">{{ job.job_id }}</span>
+                &middot; {{ job.bed_filename }}
+                &middot; {{ job.genome_build|upper }}
+                &middot; {{ job.created_at.strftime('%Y-%m-%d %H:%M') }}
+            </p>
+            {% if exports %}
+            <p class="text-xs text-gray-500 mt-1">
+                Plus-specific {{ exports.feature }}: {{ exports.plus_specific_complete }} / {{ exports.plus_specific_evaluated }} complete
+                &middot; {{ "{:,}".format(exports.plus_specific_missing_bp) }} bp missing
+                &middot; Primary {{ exports.feature }} missing: {{ "{:,}".format(exports.primary_missing_bp) }} bp
+            </p>
+            {% endif %}
+        </div>
+        <div class="flex gap-3">
+            {% if job.status == "completed" %}
+            {% if job.report_type in ["clinvar", "mane"] %}
+            <button id="igvBtn" onclick="generateIgvReport('{{ job.job_id }}')"
+                    class="inline-flex items-center gap-2 bg-teal-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-teal-700 transition"
+                    title="Generate interactive IGV genome views for uncovered regions (on-demand, 10 random regions)">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                </svg>
+                IGV Report
+            </button>
+            {% endif %}
+            {% if exports %}
+            <a href="/api/report/{{ job.job_id }}/summary-excel"
+               class="inline-flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-emerald-700 transition">
+                Summary Excel
+            </a>
+            <a href="/api/report/{{ job.job_id }}/bed-files"
+               class="inline-flex items-center gap-2 bg-sky-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-sky-700 transition">
+                BED files
+            </a>
+            {% endif %}
+            <button id="downloadAllBtn" onclick="downloadAll('{{ job.job_id }}')"
+               class="inline-flex items-center gap-2 bg-gray-900 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-800 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                Download All (ZIP)
+            </button>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if job.status == "completed" and job.html_path %}
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+    <iframe src="/api/report/{{ job.job_id }}/download?inline=true" class="w-full border-0" style="min-height: 85vh;"></iframe>
+</div>
+{% elif job.status == "failed" %}
+<div class="bg-red-50 border border-red-200 rounded-xl p-6">
+    <h3 class="text-red-700 font-semibold mb-2">Report Generation Failed</h3>
+    <p class="text-sm text-red-600">{{ job.error or "Unknown error occurred." }}</p>
+</div>
+{% else %}
+<div class="bg-yellow-50 border border-yellow-200 rounded-xl p-6 text-center">
+    <svg class="w-8 h-8 animate-spin text-yellow-500 mx-auto mb-3" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/>
+    </svg>
+    <p class="text-sm text-yellow-700">Report is being generated. Please wait...</p>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function downloadAll(jobId) {
+    const btn = document.getElementById('downloadAllBtn');
+    const origHTML = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<svg class="w-4 h-4 animate-spin inline mr-2" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>Preparing ZIP...';
+
+    try {
+        const resp = await fetch(`/api/report/${jobId}/download-all`);
+        if (resp.ok) {
+            const blob = await resp.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `clin_bed_report_${jobId}.zip`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        } else {
+            const data = await resp.json();
+            alert(data.detail || 'Download failed');
+        }
+    } catch (err) {
+        alert('Network error: ' + err.message);
+    } finally {
+        btn.innerHTML = origHTML;
+        btn.disabled = false;
+    }
+}
+
+async function generateIgvReport(jobId) {
+    const btn = document.getElementById('igvBtn');
+    const origHTML = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<svg class="w-4 h-4 animate-spin inline mr-2" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>Generating...';
+
+    try {
+        const resp = await fetch(`/api/report/${jobId}/igv`, { method: 'POST' });
+        const data = await resp.json();
+
+        if (resp.ok && data.igv_files && data.igv_files.length > 0) {
+            const link = document.createElement('a');
+            link.href = data.igv_files[0];
+            link.target = '_blank';
+            link.rel = 'noopener';
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            btn.innerHTML = origHTML;
+            btn.disabled = false;
+        } else if (resp.ok) {
+            alert('No uncovered regions found for IGV report generation.');
+            btn.innerHTML = origHTML;
+            btn.disabled = false;
+        } else {
+            alert(data.detail || 'IGV report generation failed');
+            btn.innerHTML = origHTML;
+            btn.disabled = false;
+        }
+    } catch (err) {
+        alert('Network error: ' + err.message);
+        btn.innerHTML = origHTML;
+        btn.disabled = false;
+    }
+}
+</script>
+{% endblock %}

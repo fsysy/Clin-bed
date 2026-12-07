@@ -1,0 +1,16 @@
+.git
+.venv
+.env
+.env.*
+.pytest_cache
+.ruff_cache
+**/__pycache__
+**/*.pyc
+database
+benchmark
+output
+uploads
+cache
+tests
+build
+dist

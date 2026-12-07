@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        @page { size: A4; margin: 20mm; }
+        body { font-family: 'Pretendard', 'Noto Sans KR', sans-serif; color: #333; line-height: 1.6; max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .header { border-bottom: 3px solid #1a73e8; padding-bottom: 10px; margin-bottom: 30px; }
+        .title { font-size: 28px; color: #1a73e8; margin: 0; }
+        .subtitle { font-size: 14px; color: #666; margin-top: 5px; }
+        .meta-info { text-align: right; font-size: 12px; color: #666; }
+
+        .stats-container { display: flex; justify-content: space-between; margin-bottom: 20px; gap: 12px; flex-wrap: wrap; }
+        .stat-card { background: #f8f9fa; padding: 16px; border-radius: 8px; flex: 1; min-width: 120px; text-align: center; border: 1px solid #dee2e6; }
+        .stat-label { font-size: 12px; color: #555; margin-bottom: 4px; }
+        .stat-value { font-size: 22px; font-weight: bold; color: #1a73e8; }
+        .stat-value.ok { color: #28a745; }
+        .stat-value.warn { color: #ffc107; }
+        .stat-value.danger { color: #dc3545; }
+        .stat-value.orange { color: #fd7e14; }
+
+        .section { margin-top: 35px; }
+        .section h3 { color: #1a73e8; border-left: 4px solid #1a73e8; padding-left: 10px; }
+
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 12px; }
+        th { background-color: #1a73e8; color: white; padding: 10px 6px; text-align: center; }
+        td { border: 1px solid #dee2e6; padding: 7px 5px; text-align: center; }
+        tr:nth-child(even) { background-color: #f8f9fa; }
+        tr:hover { background-color: #e9ecef; }
+
+        .chart-container { text-align: center; margin: 20px 0; }
+        .chart-container img { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 4px; }
+        .chart-caption { font-size: 12px; color: #888; margin-top: 5px; }
+
+        .charts-row { display: flex; gap: 20px; justify-content: center; align-items: flex-start; flex-wrap: wrap; margin: 20px 0; }
+        .charts-row .chart-container { flex: 1; min-width: 300px; }
+
+        .table-scroll { max-height: 600px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 4px; }
+        .table-scroll table { margin: 0; }
+        .table-scroll thead th { position: sticky; top: 0; z-index: 1; }
+
+        .footer { margin-top: 40px; padding-top: 15px; border-top: 1px solid #dee2e6; font-size: 11px; color: #999; text-align: center; }
+
+        .risk-legend { display: flex; gap: 15px; flex-wrap: wrap; margin: 10px 0; font-size: 12px; }
+        .risk-legend .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+        .risk-legend .dot-high { background: #dc3545; }
+        .risk-legend .dot-vgap { background: #fd7e14; }
+        .risk-legend .dot-cgap { background: #ffc107; }
+        .risk-legend .dot-ok { background: #28a745; }
+        .risk-legend .dot-nodata { background: #adb5bd; }
+
+        .desc-box { background: #f0f4ff; border-left: 4px solid #1a73e8; padding: 12px 16px; margin: 10px 0; border-radius: 0 6px 6px 0; font-size: 13px; line-height: 1.7; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1 class="title">Integrated Coverage Report</h1>
+        <div class="subtitle">ClinVar Pathogenic Variant + MANE Transcript CDS — Integrated Panel Analysis</div>
+        <div class="meta-info">Generated: {{ date }} | BED: {{ bed_filename }} | Build: {{ genome_build }}</div>
+    </div>
+
+    <div class="desc-box">
+        <strong>MANE definition:</strong> {{ metadata.mane_definition_source|default('GENCODE v48 embedded MANE annotation') }}
+        | <strong>GTF:</strong> {{ metadata.gtf_filename|default('not specified') }}
+        | <strong>Feature:</strong> {{ metadata.feature|default('CDS') }}
+        | <strong>Threshold:</strong> {{ metadata.threshold_policy|default('raw gene feature-union overlap >= threshold') }}
+        | <strong>ClinVar reference padding:</strong> {{ metadata.padding_bp|default('not specified') }} bp
+        {% if metadata.effective_padding_bp|default(0) > 0 %}<br><strong>Exon/CDS coverage:</strong> raw BED against unpadded transcript features. <strong>ClinVar:</strong> selected-gene variants in raw BED OR padded reference; coordinate inclusion does not establish analytical detectability.{% endif %}
+    </div>
+
+    <!-- Section 0: Summary Cards -->
+    <div class="stats-container">
+        <div class="stat-card">
+            <div class="stat-label">Total Genes</div>
+            <div class="stat-value">{{ total_genes }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">OK</div>
+            <div class="stat-value ok">{{ ok_count }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">High Risk</div>
+            <div class="stat-value danger">{{ high_risk }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Variant Gap</div>
+            <div class="stat-value orange">{{ variant_gap }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">CDS Gap</div>
+            <div class="stat-value warn">{{ cds_gap }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">No Data</div>
+            <div class="stat-value" style="color: #adb5bd;">{{ no_data }}</div>
+        </div>
+    </div>
+
+    <div class="stats-container">
+        <div class="stat-card">
+            <div class="stat-label">ClinVar Pathogenic Variants</div>
+            <div class="stat-value">{{ cv_total_variants }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">ClinVar Covered</div>
+            <div class="stat-value ok">{{ cv_covered_variants }} ({{ cv_mane_pct }}%)</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Broad ClinVar (raw OR reference)</div>
+            <div class="stat-value ok">{{ cv_broad_covered }}/{{ cv_broad_total }} ({{ cv_broad_pct }}%)</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Strict ClinVar</div>
+            <div class="stat-value">{{ cv_strict_covered }}/{{ cv_strict_total }} ({{ cv_strict_pct }}%)</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">MANE CDS Count</div>
+            <div class="stat-value">{{ mane_total_cds }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">MANE CDS Covered</div>
+            <div class="stat-value ok">{{ mane_covered_cds }} ({{ mane_cds_pct }}%)</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">MANE Avg bp Coverage</div>
+            <div class="stat-value ok">{{ mane_avg_bp_pct }}%</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">MANE All-CDS Complete Genes</div>
+            <div class="stat-value ok">{{ mane_genes_all_cds_complete }}/{{ mane_total_genes }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">MANE All-CDS Complete Transcripts</div>
+            <div class="stat-value ok">{{ mane_transcripts_all_cds_complete }}</div>
+        </div>
+    </div>
+    {% if excluded_gene_count and excluded_gene_count > 0 %}
+    <p style="font-size:11px;color:#888;margin-top:2px;"><em>Note: {{ excluded_gene_count }} gene(s) without MANE Select or Plus Clinical transcript were excluded from risk classification.</em></p>
+    {% endif %}
+
+    <!-- Section 1: Risk Classification -->
+    <div class="section">
+        <h3>1. Gene Risk Classification</h3>
+        <div class="desc-box">
+            Combines ClinVar pathogenic variant coverage and MANE CDS coverage at gene level to classify risk grades. Genes with both indicators incomplete are considered panel vulnerabilities.
+        </div>
+        <div class="risk-legend">
+            <span><span class="dot dot-high"></span><b>High Risk</b>: ClinVar variants not covered + MANE CDS incomplete</span>
+            <span><span class="dot dot-vgap"></span><b>Variant Gap</b>: ClinVar variants not covered (CDS complete)</span>
+            <span><span class="dot dot-cgap"></span><b>CDS Gap</b>: MANE CDS incomplete (ClinVar complete)</span>
+            <span><span class="dot dot-ok"></span><b>OK</b>: Both complete</span>
+            <span><span class="dot dot-nodata"></span><b>No Data</b>: Gene not targeted by panel (0% MANE CDS coverage or no data)</span>
+        </div>
+        {% if risk_donut_base64 %}
+        <div class="chart-container">
+            <img src="data:image/png;base64,{{ risk_donut_base64 }}">
+            <p class="chart-caption">[Fig 1] Gene Risk Grade Distribution (OK% = both ClinVar+MANE fully covered)</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Section 2: Risk Genes Detail -->
+    <div class="section">
+        <h3>2. Risk Gene Detail</h3>
+        <p>Dual coverage comparison of genes classified as High Risk, Variant Gap, or CDS Gap.</p>
+        {% if dual_coverage_base64 %}
+        <div class="chart-container">
+            <img src="data:image/png;base64,{{ dual_coverage_base64 }}">
+            <p class="chart-caption">[Fig 2] Risk genes: ClinVar variants vs MANE CDS Coverage comparison</p>
+        </div>
+        {% endif %}
+
+        <div class="table-scroll">
+            {{ risk_table_html | safe }}
+        </div>
+    </div>
+
+    <!-- Section 3: Chromosome Comparison -->
+    <div class="section">
+        <h3>3. Chromosome-level Coverage Comparison</h3>
+        <p>Compares ClinVar pathogenic variant coverage and MANE CDS coverage at chromosome level.
+        <span style="font-size:11px;color:#888;">Genes classified as "No Data" (not targeted by panel) are excluded from this chart.</span></p>
+        {% if chrom_chart_base64 %}
+        <div class="chart-container">
+            <img src="data:image/png;base64,{{ chrom_chart_base64 }}">
+            <p class="chart-caption">[Fig 3] Chromosome-level ClinVar vs MANE Coverage</p>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if reason_chart_base64 or reason_table_html %}
+    <!-- Section 4: Uncovered Reason Analysis -->
+    <div class="section">
+        <h3>4. Uncovered Variant Reason Analysis</h3>
+        <p style="font-size:13px;color:#555;">Classification of why ClinVar pathogenic variants are not covered by user BED.
+        Based on molecular consequence (MC), distance to nearest CDS, and MANE transcript availability.
+        Key codes: <strong>INTRONIC</strong> (intronic variant), <strong>UTR</strong> (5'/3' UTR), <strong>NON_CODING</strong> (non-coding transcript),
+        <strong>UPSTREAM/DOWNSTREAM</strong> (gene flanking region), <strong>NO_MANE_TR</strong> (gene lacks MANE transcript),
+        <strong>DISTAL_CDS_<em>N</em>bp</strong> (N bp from nearest CDS), <strong>PANEL_GAP</strong> (within CDS range but panel does not cover).</p>
+        {% if reason_chart_base64 %}
+        <div class="chart-container">
+            <img src="data:image/png;base64,{{ reason_chart_base64 }}">
+            <p class="chart-caption">Uncovered Variant Reason Distribution</p>
+        </div>
+        {% endif %}
+        {% if reason_table_html %}
+        {{ reason_table_html | safe }}
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Section 5: Full Gene Detail -->
+    <div class="section">
+        <h3>5. Full Gene Detail Table</h3>
+        <p>Dual coverage metrics for all genes appearing in ClinVar+MANE (total {{ total_genes }}).</p>
+        <div class="table-scroll">
+            {{ gene_table_html | safe }}
+        </div>
+    </div>
+
+    {% if padding_summary and padding_summary.count is defined and padding_summary.count > 0 %}
+    <!-- Section 6: Padding Estimation -->
+    <div class="section">
+        <h3>6. BED Padding Estimation</h3>
+        <div class="desc-box">
+            Estimates how much the user's BED regions extend beyond MANE CDS boundaries.
+            This helps verify whether the uploaded file is a target BED, probe/capture BED, or potentially incorrect.
+            <br><em>Note: CDS regions smaller than 30 bp are excluded from this analysis because very small features produce unreliable padding estimates.</em>
+        </div>
+
+        <div class="stats-container">
+            <div class="stat-card" title="The median distance (bp) by which user BED boundaries differ from CDS boundaries. Represents the typical padding level.">
+                <div class="stat-label">Median Padding</div>
+                <div class="stat-value">{{ padding_summary.median }} bp</div>
+            </div>
+            <div class="stat-card" title="The average padding distance. May be skewed by outliers compared to the median.">
+                <div class="stat-label">Mean Padding</div>
+                <div class="stat-value">{{ padding_summary.mean }} bp</div>
+            </div>
+            <div class="stat-card" title="Standard deviation. Low values indicate consistent padding; high values (>50) suggest inconsistent BED design.">
+                <div class="stat-label">Std Dev</div>
+                <div class="stat-value">{{ padding_summary.std }} bp</div>
+            </div>
+            <div class="stat-card" title="Minimum and maximum observed padding values across all overlapping CDS-BED region pairs.">
+                <div class="stat-label">Min / Max</div>
+                <div class="stat-value">{{ padding_summary.min_val }} / {{ padding_summary.max_val }} bp</div>
+            </div>
+            <div class="stat-card" title="Automatic classification: Exact target (median=0, std<5), Light padding (median<20), Moderate/probe BED (median≤100), Heavy (median>100), Inconsistent (std>50).">
+                <div class="stat-label">Assessment</div>
+                {% if padding_interp and padding_interp.color is defined %}
+                <div class="stat-value" style="font-size: 14px; color: {{ padding_interp.color }};">{{ padding_interp.label }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if padding_chart_base64 %}
+        <div class="chart-container">
+            <img src="data:image/png;base64,{{ padding_chart_base64 }}">
+            <p class="chart-caption">[Fig] Distribution of estimated padding (bp) between user BED and CDS boundaries</p>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="footer">
+        clin_bed &mdash; Integrated Coverage Report (ClinVar Pathogenic + MANE CDS)
+    </div>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script>
+(function(){
+var h=React.createElement;
+function PT(props){
+    var hds=props.headers,allR=props.rows;
+    var _s=React.useState(20),ps=_s[0],setPs=_s[1];
+    var _p=React.useState(0),pg=_p[0],setPg=_p[1];
+    var _q=React.useState(''),q=_q[0],setQ=_q[1];
+    var _c=React.useState(-1),sc=_c[0],setSc=_c[1];
+    var _d=React.useState(true),sa=_d[0],setSa=_d[1];
+    var flt=React.useMemo(function(){
+        var r=allR;
+        if(q){var lo=q.toLowerCase();r=r.filter(function(row){return row.some(function(c){return String(c.t).toLowerCase().indexOf(lo)>=0})});}
+        if(sc>=0){r=r.slice().sort(function(a,b){
+            var av=String(a[sc].t).trim(),bv=String(b[sc].t).trim();
+            var an=parseFloat(av.replace(/[,%]/g,'')),bn=parseFloat(bv.replace(/[,%]/g,''));
+            var aN=!isNaN(an),bN=!isNaN(bn);
+            if(aN&&bN)return sa?an-bn:bn-an;
+            if(aN&&!bN)return -1;
+            if(!aN&&bN)return 1;
+            return sa?av.localeCompare(bv):bv.localeCompare(av);
+        });}
+        return r;
+    },[allR,q,sc,sa]);
+    var eps=ps===0?flt.length||1:ps;
+    var tp=Math.max(1,Math.ceil(flt.length/eps));
+    var sp=Math.min(pg,tp-1);
+    React.useEffect(function(){if(sp!==pg)setPg(sp);},[sp,pg]);
+    var pRows=flt.slice(sp*eps,sp*eps+eps);
+    function doSort(i){if(sc===i){setSa(!sa)}else{setSc(i);setSa(true)}}
+    var bs=function(d){return{padding:'4px 10px',border:'1px solid #dee2e6',borderRadius:'4px',fontSize:'12px',cursor:d?'not-allowed':'pointer',background:d?'#f8f9fa':'#fff',color:d?'#adb5bd':'#333'}};
+    return h('div',null,
+        h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'8px'}},
+            h('div',{style:{display:'flex',alignItems:'center',gap:'6px'}},
+                h('label',{style:{fontSize:'12px',color:'#666'}},'Show:'),
+                h('select',{value:ps,onChange:function(e){setPs(Number(e.target.value));setPg(0)},style:{padding:'4px 8px',border:'1px solid #dee2e6',borderRadius:'4px',fontSize:'12px'}},
+                    h('option',{value:10},'10'),h('option',{value:20},'20'),h('option',{value:50},'50'),h('option',{value:100},'100'),h('option',{value:0},'Total')),
+                h('span',{style:{fontSize:'12px',color:'#666'}},flt.length+' entries'+(q?' (filtered)':''))
+            ),
+            h('input',{type:'text',placeholder:'Search table...',value:q,onChange:function(e){setQ(e.target.value);setPg(0)},style:{padding:'5px 10px',border:'1px solid #dee2e6',borderRadius:'4px',fontSize:'12px',width:'220px'}})
+        ),
+        h('div',{style:{maxHeight:'500px',overflowY:'auto',border:'1px solid #dee2e6',borderRadius:'4px'}},
+            h('table',{style:{width:'100%',borderCollapse:'collapse',margin:0,fontSize:'13px'}},
+                h('thead',null,h('tr',null,hds.map(function(hd,i){
+                    var arrow=sc===i?(sa?' ▲':' ▼'):'';
+                    return h('th',{key:i,onClick:function(){doSort(i)},style:{cursor:'pointer',background:'#0056b3',color:'white',padding:'10px 8px',textAlign:'center',position:'sticky',top:0,zIndex:1},title:'Click to sort'},hd+arrow)}))),
+                h('tbody',null,pRows.map(function(row,ri){
+                    return h('tr',{key:ri,style:{backgroundColor:ri%2===0?'#fff':'#f8f9fa'}},
+                        row.map(function(c,ci){
+                            var p={key:ci,style:{border:'1px solid #dee2e6',padding:'8px',textAlign:'center'},dangerouslySetInnerHTML:{__html:c.h}};
+                            if(c.tt){p.title=c.tt;p.style.maxWidth='180px';p.style.whiteSpace='nowrap';p.style.overflow='hidden';p.style.textOverflow='ellipsis';p.style.cursor='help';}
+                            return h('td',p)}));}))
+            )
+        ),
+        tp>1?h('div',{style:{display:'flex',justifyContent:'center',alignItems:'center',gap:'4px',marginTop:'10px'}},
+            h('button',{onClick:function(){setPg(0)},disabled:sp===0,style:bs(sp===0)},'«'),
+            h('button',{onClick:function(){setPg(Math.max(0,sp-1))},disabled:sp===0,style:bs(sp===0)},'‹'),
+            h('span',{style:{fontSize:'12px',color:'#666',margin:'0 8px'}},(sp+1)+' / '+tp),
+            h('button',{onClick:function(){setPg(Math.min(tp-1,sp+1))},disabled:sp>=tp-1,style:bs(sp>=tp-1)},'›'),
+            h('button',{onClick:function(){setPg(tp-1)},disabled:sp>=tp-1,style:bs(sp>=tp-1)},'»')
+        ):null
+    );
+}
+document.querySelectorAll('table').forEach(function(table){
+    if(table.closest('.stats-container')||!table.querySelector('tbody'))return;
+    var hds=[];table.querySelectorAll('thead th').forEach(function(th){hds.push(th.textContent.trim())});
+    var rows=[];table.querySelectorAll('tbody tr').forEach(function(tr){
+        var r=[];tr.querySelectorAll('td').forEach(function(td){r.push({t:td.textContent.trim(),h:td.innerHTML,tt:td.getAttribute('title')||''})});
+        if(r.length>0)rows.push(r);
+    });
+    if(hds.length===0||rows.length===0)return;
+    var c=document.createElement('div');
+    var parent=table.closest('.table-scroll')||table.parentNode;
+    if(parent.classList&&parent.classList.contains('table-scroll')){parent.parentNode.replaceChild(c,parent)}
+    else{table.parentNode.replaceChild(c,table)}
+    ReactDOM.createRoot(c).render(h(PT,{headers:hds,rows:rows}));
+});
+})();
+</script>
+</body>
+</html>

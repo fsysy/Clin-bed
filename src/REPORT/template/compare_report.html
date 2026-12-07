@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        @page { size: A4 landscape; margin: 15mm; }
+        body { font-family: 'Pretendard', 'Noto Sans KR', sans-serif; color: #333; line-height: 1.6; max-width: 1400px; margin: 0 auto; padding: 20px; }
+        .header { border-bottom: 3px solid #1a73e8; padding-bottom: 10px; margin-bottom: 30px; }
+        .title { font-size: 28px; color: #1a73e8; margin: 0; }
+        .subtitle { font-size: 14px; color: #666; margin-top: 5px; }
+        .meta-info { text-align: right; font-size: 12px; color: #666; }
+
+        .section { margin-top: 35px; }
+        .section h3 { color: #1a73e8; border-left: 4px solid #1a73e8; padding-left: 10px; }
+
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 12px; }
+        th { background-color: #1a73e8; color: white; padding: 10px 6px; text-align: center; }
+        td { border: 1px solid #dee2e6; padding: 7px 5px; text-align: center; }
+        tr:nth-child(even) { background-color: #f8f9fa; }
+        tr:hover { background-color: #e9ecef; }
+
+        .chart-container { text-align: center; margin: 20px 0; }
+        .chart-container img { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 4px; }
+        .chart-caption { font-size: 12px; color: #888; margin-top: 5px; }
+
+        .charts-row { display: flex; gap: 20px; justify-content: center; align-items: flex-start; flex-wrap: wrap; margin: 20px 0; }
+        .charts-row .chart-container { flex: 1; min-width: 300px; max-width: 50%; }
+
+        .table-scroll { max-height: 600px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 4px; }
+        .table-scroll table { margin: 0; }
+        .table-scroll thead th { position: sticky; top: 0; z-index: 1; }
+
+        .footer { margin-top: 40px; padding-top: 15px; border-top: 1px solid #dee2e6; font-size: 11px; color: #999; text-align: center; }
+
+        .desc-box { background: #f0f4ff; border-left: 4px solid #1a73e8; padding: 12px 16px; margin: 10px 0; border-radius: 0 6px 6px 0; font-size: 13px; line-height: 1.7; }
+
+        .panel-badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; color: white; margin-right: 6px; }
+        .panel-badge-0 { background: #1a73e8; }
+        .panel-badge-1 { background: #dc3545; }
+        .panel-badge-2 { background: #28a745; }
+
+        .summary-table { border-collapse: collapse; width: 100%; }
+        .summary-table th { background-color: #1a73e8; color: white; padding: 10px 12px; text-align: center; }
+        .summary-table th:first-child { text-align: left; }
+        .summary-table td { padding: 8px 12px; border: 1px solid #dee2e6; }
+        .summary-table td:first-child { font-weight: 600; text-align: left; background: #f8f9fa; }
+        .summary-table td:not(:first-child) { text-align: center; }
+
+        .missing-card { background: #fff5f5; border: 1px solid #fed7d7; border-radius: 8px; padding: 16px; margin-bottom: 12px; text-align: center; }
+        .missing-card h4 { margin: 0 0 8px; color: #c53030; font-size: 14px; }
+        .missing-card .count { font-size: 22px; font-weight: bold; color: #c53030; }
+        .missing-card .gene-list { font-size: 11px; color: #666; margin-top: 8px; word-break: break-word; text-align: left; }
+
+        .rank-highlight { background-color: #fff3cd !important; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1 class="title">Multi-Panel Benchmarking Report</h1>
+        <div class="subtitle">
+            Panel Comparison Analysis ({{ panel_count }} BED) —
+            {% for name in panel_names %}
+            <span class="panel-badge panel-badge-{{ loop.index0 }}">{{ name }}</span>
+            {% endfor %}
+        </div>
+        <div class="meta-info">
+            Generated: {{ date }} | Build: {{ genome_build }}{% if metadata %} | Padding: {{ metadata.effective_padding_bp }} bp | {{ metadata.analysis_label }}{% endif %}<br>
+            {% if metadata and metadata.effective_padding_bp > 0 %}<strong>Exon/CDS coverage:</strong> raw BED against unpadded transcript features. <strong>ClinVar:</strong> selected-gene variants in raw BED OR padded reference; coordinate inclusion does not establish analytical detectability.<br>{% endif %}
+            {% for fn in bed_filenames %}
+            Panel {{ loop.index }}: {{ fn }}{% if not loop.last %} | {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Section 1: Summary Comparison Table -->
+    <div class="section">
+        <h3>1. Panel Summary Comparison</h3>
+        <div class="desc-box">
+            Compares ClinVar pathogenic variant coverage and MANE CDS coverage key metrics side by side for each panel.
+        </div>
+
+        <table class="summary-table">
+            <thead>
+                <tr>
+                    <th style="width: 200px;">Metric</th>
+                    {% for name in panel_names %}
+                    <th><span class="panel-badge panel-badge-{{ loop.index0 }}">{{ name }}</span></th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in summary_rows %}
+                <tr>
+                    <td>{{ row.metric }}</td>
+                    {% for name in panel_names %}
+                    <td>{{ row[name] }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Section 2: Coverage Comparison Chart -->
+    <div class="section">
+        <h3>2. Coverage Comparison Chart</h3>
+        <div class="charts-row">
+            {% if summary_chart_base64 %}
+            <div class="chart-container">
+                <img src="data:image/png;base64,{{ summary_chart_base64 }}">
+                <p class="chart-caption">[Fig 1] Panel key Coverage metrics comparison</p>
+            </div>
+            {% endif %}
+            {% if risk_chart_base64 %}
+            <div class="chart-container">
+                <img src="data:image/png;base64,{{ risk_chart_base64 }}">
+                <p class="chart-caption">[Fig 2] Panel gene risk grade distribution</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Section 3: Panel Ranking -->
+    <div class="section">
+        <h3>3. Overall Panel Ranking</h3>
+        <div class="desc-box">
+            Composite metric = 0.4 × ClinVar Coverage + 0.3 × MANE CDS Coverage + 0.3 × MANE bp Coverage.
+            Higher scores indicate clinically superior coverage.
+        </div>
+        <div class="table-scroll">
+            {{ ranking_table_html | safe }}
+        </div>
+    </div>
+
+    <!-- Section 4: Venn Diagrams -->
+    <div class="section">
+        <h3>4. Coverage Overlap Analysis (Venn)</h3>
+        <div class="desc-box">
+            Left: Overlap of variants covered by each panel among ClinVar pathogenic variants.<br>
+            Right: Panel overlap of genes with 100% MANE CDS coverage.
+        </div>
+        <div class="charts-row">
+            {% if cv_venn_base64 %}
+            <div class="chart-container">
+                <img src="data:image/png;base64,{{ cv_venn_base64 }}">
+                <p class="chart-caption">[Fig 3] ClinVar covered variants Venn diagram</p>
+            </div>
+            {% endif %}
+            {% if gene_venn_base64 %}
+            <div class="chart-container">
+                <img src="data:image/png;base64,{{ gene_venn_base64 }}">
+                <p class="chart-caption">[Fig 4] MANE fully covered genes Venn diagram</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Section 5: Unique Missing -->
+    <div class="section">
+        <h3>5. Panel-Specific Missing Analysis</h3>
+        <div class="desc-box">
+            Items missing only in a specific panel (covered in all other panels). More unique missing items indicate panel weakness.
+        </div>
+        <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+            {% for row in unique_missing_rows %}
+            <div class="missing-card" style="flex: 1; min-width: 280px;">
+                <h4><span class="panel-badge panel-badge-{{ loop.index0 }}">{{ row.panel }}</span> Unique Missing</h4>
+                <div style="display: flex; gap: 20px; justify-content: center;">
+                    <div>
+                        <div style="font-size: 11px; color: #888;">Missing Variants</div>
+                        <div class="count">{{ row.unique_missing_variants }}</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 11px; color: #888;">Missing Genes</div>
+                        <div class="count">{{ row.unique_missing_genes }}</div>
+                    </div>
+                </div>
+                {% if row.gene_list %}
+                <div class="gene-list">Key genes: {{ row.gene_list }}{% if row.unique_missing_genes > 20 %} ...{% endif %}</div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Section 6: Gene-Level Comparison Detail -->
+    <div class="section">
+        <h3>6. Gene-level Comparison Detail</h3>
+        <p>Compares ClinVar Coverage (%), MANE CDS Coverage (%), and Risk grade side by side per panel for each gene.</p>
+        <p style="font-size:11px;color:#888;margin-top:2px;"><em>N/A</em> in cv_pct indicates the gene has no ClinVar pathogenic variant reports, so coverage percentage is not applicable.</p>
+        <div class="table-scroll">
+            {{ gene_table_html | safe }}
+        </div>
+    </div>
+
+    <div class="footer">
+        clin_bed &mdash; Multi-Panel Benchmarking Report (up to 3 BED panels)
+    </div>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script>
+(function(){
+var h=React.createElement;
+function PT(props){
+    var hds=props.headers,allR=props.rows;
+    var _s=React.useState(20),ps=_s[0],setPs=_s[1];
+    var _p=React.useState(0),pg=_p[0],setPg=_p[1];
+    var _q=React.useState(''),q=_q[0],setQ=_q[1];
+    var _c=React.useState(-1),sc=_c[0],setSc=_c[1];
+    var _d=React.useState(true),sa=_d[0],setSa=_d[1];
+    var flt=React.useMemo(function(){
+        var r=allR;
+        if(q){var lo=q.toLowerCase();r=r.filter(function(row){return row.some(function(c){return String(c.t).toLowerCase().indexOf(lo)>=0})});}
+        if(sc>=0){r=r.slice().sort(function(a,b){
+            var av=String(a[sc].t).trim(),bv=String(b[sc].t).trim();
+            var an=parseFloat(av.replace(/[,%]/g,'')),bn=parseFloat(bv.replace(/[,%]/g,''));
+            var aN=!isNaN(an),bN=!isNaN(bn);
+            if(aN&&bN)return sa?an-bn:bn-an;
+            if(aN&&!bN)return -1;
+            if(!aN&&bN)return 1;
+            return sa?av.localeCompare(bv):bv.localeCompare(av);
+        });}
+        return r;
+    },[allR,q,sc,sa]);
+    var eps=ps===0?flt.length||1:ps;
+    var tp=Math.max(1,Math.ceil(flt.length/eps));
+    var sp=Math.min(pg,tp-1);
+    React.useEffect(function(){if(sp!==pg)setPg(sp);},[sp,pg]);
+    var pRows=flt.slice(sp*eps,sp*eps+eps);
+    function doSort(i){if(sc===i){setSa(!sa)}else{setSc(i);setSa(true)}}
+    var bs=function(d){return{padding:'4px 10px',border:'1px solid #dee2e6',borderRadius:'4px',fontSize:'12px',cursor:d?'not-allowed':'pointer',background:d?'#f8f9fa':'#fff',color:d?'#adb5bd':'#333'}};
+    return h('div',null,
+        h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'8px'}},
+            h('div',{style:{display:'flex',alignItems:'center',gap:'6px'}},
+                h('label',{style:{fontSize:'12px',color:'#666'}},'Show:'),
+                h('select',{value:ps,onChange:function(e){setPs(Number(e.target.value));setPg(0)},style:{padding:'4px 8px',border:'1px solid #dee2e6',borderRadius:'4px',fontSize:'12px'}},
+                    h('option',{value:10},'10'),h('option',{value:20},'20'),h('option',{value:50},'50'),h('option',{value:100},'100'),h('option',{value:0},'Total')),
+                h('span',{style:{fontSize:'12px',color:'#666'}},flt.length+' entries'+(q?' (filtered)':''))
+            ),
+            h('input',{type:'text',placeholder:'Search table...',value:q,onChange:function(e){setQ(e.target.value);setPg(0)},style:{padding:'5px 10px',border:'1px solid #dee2e6',borderRadius:'4px',fontSize:'12px',width:'220px'}})
+        ),
+        h('div',{style:{maxHeight:'500px',overflowY:'auto',border:'1px solid #dee2e6',borderRadius:'4px'}},
+            h('table',{style:{width:'100%',borderCollapse:'collapse',margin:0,fontSize:'13px'}},
+                h('thead',null,h('tr',null,hds.map(function(hd,i){
+                    var arrow=sc===i?(sa?' ▲':' ▼'):'';
+                    return h('th',{key:i,onClick:function(){doSort(i)},style:{cursor:'pointer',background:'#0056b3',color:'white',padding:'10px 8px',textAlign:'center',position:'sticky',top:0,zIndex:1},title:'Click to sort'},hd+arrow)}))),
+                h('tbody',null,pRows.map(function(row,ri){
+                    return h('tr',{key:ri,style:{backgroundColor:ri%2===0?'#fff':'#f8f9fa'}},
+                        row.map(function(c,ci){
+                            var p={key:ci,style:{border:'1px solid #dee2e6',padding:'8px',textAlign:'center'},dangerouslySetInnerHTML:{__html:c.h}};
+                            if(c.tt){p.title=c.tt;p.style.maxWidth='180px';p.style.whiteSpace='nowrap';p.style.overflow='hidden';p.style.textOverflow='ellipsis';p.style.cursor='help';}
+                            return h('td',p)}));}))
+            )
+        ),
+        tp>1?h('div',{style:{display:'flex',justifyContent:'center',alignItems:'center',gap:'4px',marginTop:'10px'}},
+            h('button',{onClick:function(){setPg(0)},disabled:sp===0,style:bs(sp===0)},'«'),
+            h('button',{onClick:function(){setPg(Math.max(0,sp-1))},disabled:sp===0,style:bs(sp===0)},'‹'),
+            h('span',{style:{fontSize:'12px',color:'#666',margin:'0 8px'}},(sp+1)+' / '+tp),
+            h('button',{onClick:function(){setPg(Math.min(tp-1,sp+1))},disabled:sp>=tp-1,style:bs(sp>=tp-1)},'›'),
+            h('button',{onClick:function(){setPg(tp-1)},disabled:sp>=tp-1,style:bs(sp>=tp-1)},'»')
+        ):null
+    );
+}
+document.querySelectorAll('table').forEach(function(table){
+    if(table.closest('.stats-container')||!table.querySelector('tbody'))return;
+    var hds=[];table.querySelectorAll('thead th').forEach(function(th){hds.push(th.textContent.trim())});
+    var rows=[];table.querySelectorAll('tbody tr').forEach(function(tr){
+        var r=[];tr.querySelectorAll('td').forEach(function(td){r.push({t:td.textContent.trim(),h:td.innerHTML,tt:td.getAttribute('title')||''})});
+        if(r.length>0)rows.push(r);
+    });
+    if(hds.length===0||rows.length===0)return;
+    var c=document.createElement('div');
+    var parent=table.closest('.table-scroll')||table.parentNode;
+    if(parent.classList&&parent.classList.contains('table-scroll')){parent.parentNode.replaceChild(c,parent)}
+    else{table.parentNode.replaceChild(c,table)}
+    ReactDOM.createRoot(c).render(h(PT,{headers:hds,rows:rows}));
+});
+})();
+</script>
+</body>
+</html>

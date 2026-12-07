@@ -1,0 +1,439 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — clin-bed{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <h1 class="text-2xl font-bold text-gray-900">Coverage Report Dashboard</h1>
+    <p class="text-sm text-gray-500 mt-1">Upload a BED file to generate ClinVar, MANE, or ACMG SF coverage reports.</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-10">
+
+    <!-- ClinVar Report Card -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 min-h-[520px] flex flex-col">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-lg bg-red-50 flex items-center justify-center">
+                <svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+            </div>
+            <div>
+                <h2 class="font-semibold text-gray-900">ClinVar Report</h2>
+                <p class="text-xs text-gray-500">Pathogenic variant coverage analysis</p>
+            </div>
+        </div>
+
+        <form id="clinvarForm" action="/api/report/clinvar" method="post" enctype="multipart/form-data" class="flex flex-col flex-1">
+            <div id="clinvarDrop"
+                 class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:border-neon transition mb-4"
+                 ondragover="event.preventDefault(); this.classList.add('drag-active')"
+                 ondragleave="this.classList.remove('drag-active')"
+                 ondrop="handleDrop(event, 'clinvarFile', 'clinvarDrop')">
+                <input type="file" id="clinvarFile" name="bed_file" accept=".bed,.bed.gz,.tsv,.txt" class="hidden"
+                       onchange="showFileName(this, 'clinvarDrop')">
+                <svg class="w-8 h-8 text-gray-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                </svg>
+                <p class="text-sm text-gray-500">Drag & drop BED file or <span class="text-neon_dark font-medium" onclick="document.getElementById('clinvarFile').click()">browse</span></p>
+                <p class="text-xs text-gray-400 mt-1">GRCh37 or GRCh38 BED file</p>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-xs font-medium text-gray-600 mb-1" title="Reference genome assembly version">Genome Build</label>
+                <select name="genome_build" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-neon focus:border-neon">
+                    <option value="grch38">GRCh38</option>
+                    <option value="grch37">GRCh37</option>
+                </select>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-xs font-medium text-gray-600 mb-1" title="ClinVar reference padding only; raw BED and exon/CDS coverage remain unchanged">ClinVar Reference Padding (bp)</label>
+                <div class="flex items-center gap-3">
+                    <input type="range" name="padding" min="0" max="30" value="0" class="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" oninput="this.nextElementSibling.textContent = this.value + ' bp'">
+                    <span class="text-xs text-gray-500 w-12 text-right">0 bp</span>
+                </div>
+            </div>
+
+            <button type="submit"
+                    class="w-full bg-gray-900 text-white py-2.5 px-4 rounded-lg text-sm font-medium hover:bg-gray-800 focus:ring-2 focus:ring-neon focus:ring-offset-2 transition disabled:opacity-40 disabled:cursor-not-allowed mt-auto"
+                    id="clinvarBtn" disabled>
+                Generate ClinVar Report
+            </button>
+        </form>
+    </div>
+
+    <!-- MANE Report Card -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 min-h-[520px] flex flex-col">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center">
+                <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+                </svg>
+            </div>
+            <div>
+                <h2 class="font-semibold text-gray-900">MANE Report</h2>
+                <p class="text-xs text-gray-500">Transcript CDS coverage analysis</p>
+            </div>
+        </div>
+
+        <form id="maneForm" action="/api/report/mane" method="post" enctype="multipart/form-data" class="flex flex-col flex-1">
+            <div id="maneDrop"
+                 class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:border-neon transition mb-4"
+                 ondragover="event.preventDefault(); this.classList.add('drag-active')"
+                 ondragleave="this.classList.remove('drag-active')"
+                 ondrop="handleDrop(event, 'maneFile', 'maneDrop')">
+                <input type="file" id="maneFile" name="bed_file" accept=".bed,.bed.gz,.tsv,.txt" class="hidden"
+                       onchange="showFileName(this, 'maneDrop')">
+                <svg class="w-8 h-8 text-gray-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                </svg>
+                <p class="text-sm text-gray-500">Drag & drop BED file or <span class="text-neon_dark font-medium" onclick="document.getElementById('maneFile').click()">browse</span></p>
+                <p class="text-xs text-gray-400 mt-1">GRCh37 or GRCh38 BED file</p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 mb-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1" title="Reference genome assembly version">Genome Build</label>
+                    <select name="genome_build" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-neon focus:border-neon">
+                        <option value="grch38">GRCh38</option>
+                        <option value="grch37">GRCh37</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1" title="Genomic feature type for coverage analysis (CDS=coding sequence, exon=full exon)">Feature</label>
+                    <select name="feature" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-neon focus:border-neon">
+                        <option value="CDS">CDS</option>
+                        <option value="exon">Exon</option>
+                    </select>
+                </div>
+            </div>
+
+
+
+
+
+            <div class="mb-4">
+                <label class="block text-xs font-medium text-gray-600 mb-1" title="Select genes by raw overlap across the chosen transcript feature union. Individual features require 100% for completeness.">Gene Selection: Raw Feature Overlap (%)</label>
+                <div class="flex items-center gap-3">
+                    <input type="range" min="0" max="100" value="50" step="5" class="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" oninput="this.nextElementSibling.textContent = this.value + '%'; document.getElementById('maneExonCoverPct').value = (this.value / 100).toFixed(2)">
+                    <span class="text-xs text-gray-500 w-12 text-right">50%</span>
+                </div>
+                <input type="hidden" id="maneExonCoverPct" name="exon_cover_pct" value="0.50">
+            </div>
+
+            <div class="mb-4">
+                <label class="flex items-center gap-2 text-xs font-medium text-gray-600 cursor-pointer" title="Include MANE Plus Clinical transcript coverage analysis (74 genes with alternative clinical isoforms)">
+                    <input type="checkbox" name="include_clinical_plus" value="true" checked class="rounded border-gray-300 text-neon_dark focus:ring-neon">
+                    Include MANE Plus Clinical analysis
+                </label>
+            </div>
+
+            <p class="mb-4 text-xs text-gray-500">Exon/CDS coverage uses raw BED without padding.</p>
+
+            <button type="submit"
+                    class="w-full bg-gray-900 text-white py-2.5 px-4 rounded-lg text-sm font-medium hover:bg-gray-800 focus:ring-2 focus:ring-neon focus:ring-offset-2 transition disabled:opacity-40 disabled:cursor-not-allowed mt-auto"
+                    id="maneBtn" disabled>
+                Generate MANE Report
+            </button>
+        </form>
+    </div>
+
+    <!-- Integrated Report Card -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 min-h-[520px] flex flex-col">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-lg bg-emerald-50 flex items-center justify-center">
+                <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                </svg>
+            </div>
+            <div>
+                <h2 class="font-semibold text-gray-900 text-sm">Integrated Report</h2>
+                <p class="text-xs text-gray-500">ClinVar + MANE combined analysis</p>
+            </div>
+        </div>
+
+        <form id="integratedForm" action="/api/report/integrated" method="post" enctype="multipart/form-data" class="flex flex-col flex-1">
+            <div id="integratedDrop"
+                 class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:border-neon transition mb-4"
+                 ondragover="event.preventDefault(); this.classList.add('drag-active')"
+                 ondragleave="this.classList.remove('drag-active')"
+                 ondrop="handleDrop(event, 'integratedFile', 'integratedDrop')">
+                <input type="file" id="integratedFile" name="bed_file" accept=".bed,.bed.gz,.tsv,.txt" class="hidden"
+                       onchange="showFileName(this, 'integratedDrop')">
+                <svg class="w-8 h-8 text-gray-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                </svg>
+                <p class="text-sm text-gray-500">Drag & drop BED file or <span class="text-neon_dark font-medium" onclick="document.getElementById('integratedFile').click()">browse</span></p>
+                <p class="text-xs text-gray-400 mt-1">GRCh37 or GRCh38 BED file</p>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-xs font-medium text-gray-600 mb-1" title="Reference genome assembly version">Genome Build</label>
+                <select name="genome_build" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-neon focus:border-neon">
+                    <option value="grch38">GRCh38</option>
+                    <option value="grch37">GRCh37</option>
+                </select>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-xs font-medium text-gray-600 mb-1" title="Genomic feature type for coverage analysis (CDS=coding sequence, exon=full exon)">Feature</label>
+                <select name="feature" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-neon focus:border-neon">
+                    <option value="CDS">CDS</option>
+                    <option value="exon">Exon</option>
+                </select>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-xs font-medium text-gray-600 mb-1" title="ClinVar reference padding only; raw BED and exon/CDS coverage remain unchanged">ClinVar Reference Padding (bp)</label>
+                <div class="flex items-center gap-3">
+                    <input type="range" name="padding" min="0" max="30" value="0" class="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" oninput="this.nextElementSibling.textContent = this.value + ' bp'">
+                    <span class="text-xs text-gray-500 w-12 text-right">0 bp</span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-xs font-medium text-gray-600 mb-1" title="Select genes by raw overlap across the chosen transcript feature union. Individual features require 100% for completeness.">Gene Selection: Raw Feature Overlap (%)</label>
+                <div class="flex items-center gap-3">
+                    <input type="range" min="0" max="100" value="50" step="5" class="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" oninput="this.nextElementSibling.textContent = this.value + '%'; document.getElementById('integratedExonCoverPct').value = (this.value / 100).toFixed(2)">
+                    <span class="text-xs text-gray-500 w-12 text-right">50%</span>
+                </div>
+                <input type="hidden" id="integratedExonCoverPct" name="exon_cover_pct" value="0.50">
+            </div>
+
+            <button type="submit"
+                    class="w-full bg-gray-900 text-white py-2.5 px-4 rounded-lg text-sm font-medium hover:bg-gray-800 focus:ring-2 focus:ring-neon focus:ring-offset-2 transition disabled:opacity-40 disabled:cursor-not-allowed mt-auto"
+                    id="integratedBtn" disabled>
+                Generate Integrated Report
+            </button>
+        </form>
+    </div>
+
+    <!-- ACMG SF Report Card -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 min-h-[520px] flex flex-col">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-lg bg-violet-50 flex items-center justify-center">
+                <svg class="w-5 h-5 text-violet-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.5 12.75l6 6 9-13.5M20.25 6.75h-16.5v10.5h16.5v-10.5z"/>
+                </svg>
+            </div>
+            <div>
+                <h2 class="font-semibold text-gray-900">ACMG SF Report</h2>
+                <p class="text-xs text-gray-500">Secondary Findings gene-focused analysis</p>
+            </div>
+        </div>
+
+        <form id="acmgForm" action="/api/report/acmg" method="post" enctype="multipart/form-data" class="flex flex-col flex-1">
+            <div id="acmgDrop"
+                 class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:border-neon transition mb-4"
+                 ondragover="event.preventDefault(); this.classList.add('drag-active')"
+                 ondragleave="this.classList.remove('drag-active')"
+                 ondrop="handleDrop(event, 'acmgFile', 'acmgDrop')">
+                <input type="file" id="acmgFile" name="bed_file" accept=".bed,.bed.gz,.tsv,.txt" class="hidden"
+                       onchange="showFileName(this, 'acmgDrop')">
+                <svg class="w-8 h-8 text-gray-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                </svg>
+                <p class="text-sm text-gray-500">Drag & drop BED file or <span class="text-neon_dark font-medium" onclick="document.getElementById('acmgFile').click()">browse</span></p>
+                <p class="text-xs text-gray-400 mt-1">GRCh37 or GRCh38 BED file</p>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 mb-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1" title="ACMG Secondary Findings gene list version">SF Version</label>
+                    <select name="sf_version" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-neon focus:border-neon">
+                        <option value="v3.3">v3.3</option>
+                        <option value="v3.2">v3.2</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1" title="Reference genome assembly version">Genome Build</label>
+                    <select name="genome_build" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-neon focus:border-neon">
+                        <option value="grch38">GRCh38</option>
+                        <option value="grch37">GRCh37</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-xs font-medium text-gray-600 mb-1" title="ClinVar reference padding only; raw BED and exon/CDS coverage remain unchanged">ClinVar Reference Padding (bp)</label>
+                <div class="flex items-center gap-3">
+                    <input type="range" name="padding" min="0" max="30" value="0" class="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" oninput="this.nextElementSibling.textContent = this.value + ' bp'">
+                    <span class="text-xs text-gray-500 w-12 text-right">0 bp</span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="flex items-center gap-2 text-xs font-medium text-gray-600 cursor-pointer" title="Include MANE Plus Clinical transcript coverage analysis for ACMG SF genes">
+                    <input type="checkbox" name="include_clinical_plus" value="true" checked class="rounded border-gray-300 text-neon_dark focus:ring-neon">
+                    Include MANE Plus Clinical analysis
+                </label>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-xs font-medium text-gray-600 mb-1" title="Select genes by raw overlap across the chosen transcript feature union. Individual features require 100% for completeness.">Gene Selection: Raw Feature Overlap (%)</label>
+                <div class="flex items-center gap-3">
+                    <input type="range" min="0" max="100" value="50" step="5" class="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" oninput="this.nextElementSibling.textContent = this.value + '%'; document.getElementById('acmgExonCoverPct').value = (this.value / 100).toFixed(2)">
+                    <span class="text-xs text-gray-500 w-12 text-right">50%</span>
+                </div>
+                <input type="hidden" id="acmgExonCoverPct" name="exon_cover_pct" value="0.50">
+            </div>
+
+            <button type="submit"
+                    class="w-full bg-gray-900 text-white py-2.5 px-4 rounded-lg text-sm font-medium hover:bg-gray-800 focus:ring-2 focus:ring-neon focus:ring-offset-2 transition disabled:opacity-40 disabled:cursor-not-allowed mt-auto"
+                    id="acmgBtn" disabled>
+                Generate ACMG SF Report
+            </button>
+        </form>
+    </div>
+
+    <!-- Compare Report Card -->
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 min-h-[520px] flex flex-col">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-lg bg-amber-50 flex items-center justify-center">
+                <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3"/>
+                </svg>
+            </div>
+            <div>
+                <h2 class="font-semibold text-gray-900">Panel Compare</h2>
+                <p class="text-xs text-gray-500">Multi-panel benchmarking (2-3 BEDs)</p>
+            </div>
+        </div>
+
+        <form id="compareForm" action="/api/report/compare" method="post" enctype="multipart/form-data" class="flex flex-col flex-1">
+            <div id="compareDrop"
+                 class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center cursor-pointer hover:border-neon transition mb-4"
+                 ondragover="event.preventDefault(); this.classList.add('drag-active')"
+                 ondragleave="this.classList.remove('drag-active')"
+                 ondrop="handleCompareDrop(event)">
+                <input type="file" id="compareFiles" name="bed_files" accept=".bed,.bed.gz,.tsv,.txt" class="hidden" multiple
+                       onchange="showCompareFiles(this)">
+                <svg class="w-8 h-8 text-gray-400 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                </svg>
+                <p class="text-sm text-gray-500">Select <b>2-3</b> BED files or <span class="text-neon_dark font-medium" onclick="document.getElementById('compareFiles').click()">browse</span></p>
+                <p class="text-xs text-gray-400 mt-1">GRCh37 or GRCh38 BED files</p>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-xs font-medium text-gray-600 mb-1" title="Reference genome assembly version">Genome Build</label>
+                <select name="genome_build" class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-neon focus:border-neon">
+                    <option value="grch38">GRCh38</option>
+                    <option value="grch37">GRCh37</option>
+                </select>
+            </div>
+
+
+
+            <div class="mb-4">
+                <label class="block text-xs font-medium text-gray-600 mb-1" title="Pad selected transcript reference boundaries for ClinVar only. Exon/CDS BED coverage remains raw and unpadded.">ClinVar Reference Boundary Padding (bp)</label>
+                <div class="flex items-center gap-3">
+                    <input type="range" name="normalization_padding_bp" min="0" max="100" value="0" class="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" oninput="this.nextElementSibling.textContent = this.value + ' bp'">
+                    <span class="text-xs text-gray-500 w-12 text-right">0 bp</span>
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="block text-xs font-medium text-gray-600 mb-1" title="Select genes by raw overlap across the chosen transcript feature union. Individual features require 100% for completeness.">Gene Selection: Raw Feature Overlap (%)</label>
+                <div class="flex items-center gap-3">
+                    <input type="range" min="0" max="100" value="50" step="5" class="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer" oninput="this.nextElementSibling.textContent = this.value + '%'; document.getElementById('compareExonCoverPct').value = (this.value / 100).toFixed(2)">
+                    <span class="text-xs text-gray-500 w-12 text-right">50%</span>
+                </div>
+                <input type="hidden" id="compareExonCoverPct" name="exon_cover_pct" value="0.50">
+            </div>
+
+            <button type="submit"
+                    class="w-full bg-gray-900 text-white py-2.5 px-4 rounded-lg text-sm font-medium hover:bg-gray-800 focus:ring-2 focus:ring-neon focus:ring-offset-2 transition disabled:opacity-40 disabled:cursor-not-allowed mt-auto"
+                    id="compareBtn" disabled>
+                Compare Panels
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Job History (disabled: prevents other users from viewing results; re-enable upon request) -->
+{# Recent Reports section disabled for security reasons #}
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showFileName(input, dropId) {
+    const drop = document.getElementById(dropId);
+    const btn = drop.closest('form').querySelector('button[type="submit"]');
+    if (input.files.length > 0) {
+        drop.innerHTML = `
+            <svg class="w-6 h-6 text-green-500 mx-auto mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+            <p class="text-sm font-medium text-gray-700">${input.files[0].name}</p>
+            <p class="text-xs text-gray-400">${(input.files[0].size / 1024).toFixed(1)} KB</p>`;
+        drop.prepend(input);
+        btn.disabled = false;
+    }
+}
+
+function handleDrop(event, inputId, dropId) {
+    event.preventDefault();
+    document.getElementById(dropId).classList.remove('drag-active');
+    const input = document.getElementById(inputId);
+    input.files = event.dataTransfer.files;
+    showFileName(input, dropId);
+}
+
+function showCompareFiles(input) {
+    const drop = document.getElementById('compareDrop');
+    const btn = document.getElementById('compareBtn');
+    if (input.files.length >= 2 && input.files.length <= 3) {
+        const names = Array.from(input.files).map(f => f.name).join(', ');
+        drop.innerHTML = `
+            <svg class="w-6 h-6 text-green-500 mx-auto mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+            <p class="text-sm font-medium text-gray-700">${input.files.length} files selected</p>
+            <p class="text-xs text-gray-400">${names}</p>`;
+        drop.prepend(input);
+        btn.disabled = false;
+    } else {
+        drop.innerHTML = `<p class="text-sm text-red-500">Select exactly 2 or 3 BED files</p>`;
+        drop.prepend(input);
+        btn.disabled = true;
+    }
+}
+
+function handleCompareDrop(event) {
+    event.preventDefault();
+    document.getElementById('compareDrop').classList.remove('drag-active');
+    const input = document.getElementById('compareFiles');
+    input.files = event.dataTransfer.files;
+    showCompareFiles(input);
+}
+
+document.querySelectorAll('form').forEach(form => {
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = form.querySelector('button[type="submit"]');
+        const origText = btn.textContent;
+        btn.disabled = true;
+        btn.innerHTML = `<svg class="w-4 h-4 animate-spin inline mr-2" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>Generating...`;
+
+        try {
+            const resp = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+            const data = await resp.json();
+            if (resp.ok) {
+                window.open(data.html_url, '_blank');
+                btn.textContent = origText;
+                btn.disabled = false;
+            } else {
+                alert(data.detail || 'Report generation failed');
+                btn.textContent = origText;
+                btn.disabled = false;
+            }
+        } catch (err) {
+            alert('Network error: ' + err.message);
+            btn.textContent = origText;
+            btn.disabled = false;
+        }
+    });
+});
+</script>
+{% endblock %}

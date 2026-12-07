@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        @page { size: A4; margin: 20mm; }
+        body { font-family: 'Pretendard', 'Noto Sans KR', sans-serif; color: #333; line-height: 1.6; max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .header { border-bottom: 3px solid #6f42c1; padding-bottom: 10px; margin-bottom: 30px; }
+        .title { font-size: 28px; color: #6f42c1; margin: 0; }
+        .subtitle { font-size: 14px; color: #666; margin-top: 5px; }
+        .meta-info { text-align: right; font-size: 12px; color: #666; }
+
+        .stats-container { display: flex; justify-content: space-between; margin-bottom: 30px; gap: 15px; flex-wrap: wrap; }
+        .stat-card { background: #f8f9fa; padding: 18px; border-radius: 8px; flex: 1; min-width: 130px; text-align: center; border: 1px solid #dee2e6; }
+        .stat-label { font-size: 13px; color: #555; margin-bottom: 5px; }
+        .stat-value { font-size: 24px; font-weight: bold; color: #6f42c1; }
+        .stat-value.highlight { color: #28a745; }
+        .stat-value.warn { color: #dc3545; }
+        .stat-value.partial { color: #ffc107; }
+
+        .section { margin-top: 35px; }
+        .section h3 { color: #6f42c1; border-left: 4px solid #6f42c1; padding-left: 10px; }
+
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 12px; }
+        th { background-color: #6f42c1; color: white; padding: 10px 6px; text-align: center; }
+        td { border: 1px solid #dee2e6; padding: 7px 5px; text-align: center; }
+        tr:nth-child(even) { background-color: #f8f9fa; }
+        tr:hover { background-color: #e9ecef; }
+
+        .chart-container { text-align: center; margin: 20px 0; }
+        .chart-container img { max-width: 100%; height: auto; border: 1px solid #ddd; border-radius: 4px; }
+        .chart-caption { font-size: 12px; color: #888; margin-top: 5px; }
+
+        .charts-row { display: flex; gap: 20px; justify-content: center; align-items: flex-start; flex-wrap: wrap; margin: 20px 0; }
+        .charts-row .chart-container { flex: 1; min-width: 300px; }
+
+        .table-scroll { max-height: 600px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 4px; }
+        .table-scroll table { margin: 0; }
+        .table-scroll thead th { position: sticky; top: 0; z-index: 1; }
+
+        .footer { margin-top: 40px; padding-top: 15px; border-top: 1px solid #dee2e6; font-size: 11px; color: #999; text-align: center; }
+
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: bold; }
+        .badge-success { background: #d4edda; color: #155724; }
+        .badge-warning { background: #fff3cd; color: #856404; }
+        .badge-danger { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1 class="title">ACMG Secondary Findings Coverage Report</h1>
+        <div class="subtitle">ACMG SF {{ sf_version }} &mdash; Panel Coverage In-depth Analysis</div>
+        <div class="meta-info">Generated: {{ date }} | BED: {{ bed_filename }}{% if metadata %} | Build: {{ metadata.genome_build }} | Padding: {{ metadata.effective_padding_bp }} bp | {{ metadata.analysis_label }}{% endif %}</div>
+        {% if metadata and metadata.effective_padding_bp > 0 %}<div class="desc-box"><strong>Post hoc coordinate-boundary sensitivity only.</strong> This padded result is not recovered analytical coverage, improved detectability, or normalized panel performance.</div>{% endif %}
+    </div>
+
+    <!-- Section 0: Summary Cards -->
+    <div class="stats-container">
+        <div class="stat-card">
+            <div class="stat-label">SF Gene Count ({{ sf_version }})</div>
+            <div class="stat-value">{{ total_sf_genes }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Fully Covered (CDS)</div>
+            <div class="stat-value highlight">{{ fully_covered }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Partially Covered</div>
+            <div class="stat-value partial">{{ partially_covered }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Not Covered</div>
+            <div class="stat-value warn">{{ not_covered }}</div>
+        </div>
+        <div class="stat-card" title="SF Score: % of SF genes where all MANE CDS exons are covered (CDS-only criterion)">
+            <div class="stat-label">SF Score <span style="font-size:10px;color:#888;">(CDS-only)</span></div>
+            <div class="stat-value highlight">{{ sf_score }}%</div>
+        </div>
+        <div class="stat-card" title="Dual Score: % of SF genes where all MANE CDS exons AND all ClinVar pathogenic variants are covered">
+            <div class="stat-label">Dual Score <span style="font-size:10px;color:#888;">(CDS + ClinVar)</span></div>
+            <div class="stat-value" style="color:#6f42c1;">{{ dual_score }}%</div>
+        </div>
+    </div>
+
+    <div class="stats-container">
+        <div class="stat-card">
+            <div class="stat-label">ClinVar P/LP Variants (SF genes)</div>
+            <div class="stat-value">{{ clinvar_total }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">ClinVar Covered</div>
+            <div class="stat-value highlight">{{ clinvar_covered }}</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">ClinVar Coverage</div>
+            <div class="stat-value highlight">{{ clinvar_pct }}%</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">MANE CDS Avg bp Coverage</div>
+            <div class="stat-value highlight">{{ mane_avg_bp_pct }}%</div>
+        </div>
+    </div>
+
+    <!-- Section 1: Score Donut -->
+    <div class="section">
+        <h3>1. ACMG SF Coverage Score</h3>
+        <p>
+            <strong>SF Score</strong> (CDS-only): percentage of ACMG {{ sf_version }} genes where all MANE CDS exons are covered by the panel BED.
+            A gene is <em>Fully Covered</em> if <code>mane_cds_pct = 100%</code>, regardless of ClinVar variant locations.
+            <br>
+            <strong>Dual Score</strong> (CDS + ClinVar): stricter criterion requiring <em>both</em> full CDS coverage and full ClinVar P/LP variant coverage (or no variants reported for that gene).
+            The gap between SF Score and Dual Score reflects variants in non-CDS regions (UTR, introns, splice sites) that are catalogued in ClinVar but not targeted by a CDS-focused panel.
+        </p>
+        {% if score_chart_base64 %}
+        <div class="chart-container">
+            <img src="data:image/png;base64,{{ score_chart_base64 }}">
+            <p class="chart-caption">[Fig 1] ACMG SF Gene Coverage Grade Distribution (CDS-only criterion)</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Section 2: Dual Coverage Chart -->
+    <div class="section">
+        <h3>2. Per-Gene Dual Coverage</h3>
+        <p>Compares <span style="color:#0056b3;font-weight:bold;">ClinVar pathogenic variant Coverage</span> and <span style="color:#28a745;font-weight:bold;">MANE CDS bp-level Coverage</span> for each ACMG SF gene.</p>
+        {% if coverage_chart_base64 %}
+        <div class="chart-container">
+            <img src="data:image/png;base64,{{ coverage_chart_base64 }}">
+            <p class="chart-caption">[Fig 2] Per-gene ClinVar variant vs MANE CDS Coverage comparison</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Section 3: CDS Gap Genes -->
+    <div class="section">
+        <h3>3. CDS Gap Genes (SF Score basis)</h3>
+        <p>
+            Genes with <strong>mane_cds_pct &lt; 100%</strong> — at least one MANE CDS exon is not covered by the panel BED.
+            These are the genes that lower the SF Score.
+            {% if not cds_gap_table_html or cds_gap_table_html == '<p>No data</p>' %}
+            <strong style="color:#28a745;">All {{ total_sf_genes }} ACMG SF genes have complete CDS coverage.</strong>
+            {% endif %}
+        </p>
+        {% if cds_gap_table_html and cds_gap_table_html != '<p>No data</p>' %}
+        <div class="table-scroll">
+            {{ cds_gap_table_html | safe }}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Section 4: ClinVar Gap Genes -->
+    <div class="section">
+        <h3>4. ClinVar P/LP Gap Genes (Dual Score basis)</h3>
+        <p>
+            Genes where one or more ClinVar Pathogenic/Likely-pathogenic variants are <strong>not covered</strong> by the panel BED.
+            Many of these variants lie in UTR, intronic, or splice-site regions outside CDS boundaries — a normal finding for a CDS-focused panel.
+            These genes are counted as fully covered in the SF Score but reduce the Dual Score.
+        </p>
+        {% if cv_gap_table_html and cv_gap_table_html != '<p>No data</p>' %}
+        <div class="table-scroll">
+            {{ cv_gap_table_html | safe }}
+        </div>
+        {% else %}
+        <p style="color:#28a745;font-weight:bold;">All ClinVar P/LP variants in SF genes are covered.</p>
+        {% endif %}
+    </div>
+
+    {% if reason_chart_base64 or reason_table_html %}
+    <div class="section">
+        <h3>5. Uncovered Variant Reason Analysis (SF Genes)</h3>
+        <p style="font-size:13px;color:#555;">Classification of why ClinVar pathogenic variants in ACMG SF genes are uncovered.
+        Based on molecular consequence (MC), distance to nearest CDS, and MANE transcript availability.
+        Key codes: <strong>INTRONIC</strong>, <strong>UTR</strong>, <strong>NON_CODING</strong>,
+        <strong>UPSTREAM/DOWNSTREAM</strong>, <strong>NO_MANE_TR</strong>,
+        <strong>DISTAL_CDS_<em>N</em>bp</strong>, <strong>PANEL_GAP</strong>.</p>
+        {% if reason_chart_base64 %}
+        <div class="chart-container">
+            <img src="data:image/png;base64,{{ reason_chart_base64 }}">
+            <p class="chart-caption">Uncovered Variant Reason Distribution (SF Genes)</p>
+        </div>
+        {% endif %}
+        {% if reason_table_html %}
+        {{ reason_table_html | safe }}
+        {% endif %}
+    </div>
+    {% endif %}
+
+    {% if clinical_plus_summary %}
+    <div class="section">
+        <h3>6. MANE Plus Clinical Coverage (SF Genes)</h3>
+        <p style="font-size:13px;color:#555;">Coverage analysis of MANE Plus Clinical transcripts for ACMG SF genes.
+        These are alternative clinical isoforms that supplement the primary MANE Select transcript.</p>
+        <div class="stats-container">
+            <div class="stat-card">
+                <div class="stat-label">Plus Clinical Genes (SF)</div>
+                <div class="stat-value">{{ clinical_plus_summary.total_genes }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Fully Covered</div>
+                <div class="stat-value highlight">{{ clinical_plus_summary.covered_genes }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Partially Covered</div>
+                <div class="stat-value partial">{{ clinical_plus_summary.partial_genes }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Not Covered</div>
+                <div class="stat-value warn">{{ clinical_plus_summary.uncovered_genes }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">CDS Coverage</div>
+                <div class="stat-value highlight">{{ clinical_plus_summary.cds_coverage_pct }}%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">bp Coverage</div>
+                <div class="stat-value highlight">{{ clinical_plus_summary.bp_coverage_pct }}%</div>
+            </div>
+        </div>
+
+        {% if clinical_plus_comparison_table_html %}
+        <h4 style="color:#6f42c1;margin-top:20px;">Select vs Plus Clinical Comparison</h4>
+        <div class="table-scroll">
+            {{ clinical_plus_comparison_table_html | safe }}
+        </div>
+        {% endif %}
+
+        {% if clinical_plus_gene_table_html %}
+        <h4 style="color:#6f42c1;margin-top:20px;">Plus Clinical Gene Detail</h4>
+        <div class="table-scroll">
+            {{ clinical_plus_gene_table_html | safe }}
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="footer">
+        clin_bed &mdash; ACMG Secondary Findings ({{ sf_version }}) Coverage Report
+    </div>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script>
+(function(){
+var h=React.createElement;
+function PT(props){
+    var hds=props.headers,allR=props.rows;
+    var _s=React.useState(20),ps=_s[0],setPs=_s[1];
+    var _p=React.useState(0),pg=_p[0],setPg=_p[1];
+    var _q=React.useState(''),q=_q[0],setQ=_q[1];
+    var _c=React.useState(-1),sc=_c[0],setSc=_c[1];
+    var _d=React.useState(true),sa=_d[0],setSa=_d[1];
+    var flt=React.useMemo(function(){
+        var r=allR;
+        if(q){var lo=q.toLowerCase();r=r.filter(function(row){return row.some(function(c){return String(c.t).toLowerCase().indexOf(lo)>=0})});}
+        if(sc>=0){r=r.slice().sort(function(a,b){
+            var av=String(a[sc].t).trim(),bv=String(b[sc].t).trim();
+            var an=parseFloat(av.replace(/[,%]/g,'')),bn=parseFloat(bv.replace(/[,%]/g,''));
+            var aN=!isNaN(an),bN=!isNaN(bn);
+            if(aN&&bN)return sa?an-bn:bn-an;
+            if(aN&&!bN)return -1;
+            if(!aN&&bN)return 1;
+            return sa?av.localeCompare(bv):bv.localeCompare(av);
+        });}
+        return r;
+    },[allR,q,sc,sa]);
+    var eps=ps===0?flt.length||1:ps;
+    var tp=Math.max(1,Math.ceil(flt.length/eps));
+    var sp=Math.min(pg,tp-1);
+    React.useEffect(function(){if(sp!==pg)setPg(sp);},[sp,pg]);
+    var pRows=flt.slice(sp*eps,sp*eps+eps);
+    function doSort(i){if(sc===i){setSa(!sa)}else{setSc(i);setSa(true)}}
+    var bs=function(d){return{padding:'4px 10px',border:'1px solid #dee2e6',borderRadius:'4px',fontSize:'12px',cursor:d?'not-allowed':'pointer',background:d?'#f8f9fa':'#fff',color:d?'#adb5bd':'#333'}};
+    return h('div',null,
+        h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:'8px'}},
+            h('div',{style:{display:'flex',alignItems:'center',gap:'6px'}},
+                h('label',{style:{fontSize:'12px',color:'#666'}},'Show:'),
+                h('select',{value:ps,onChange:function(e){setPs(Number(e.target.value));setPg(0)},style:{padding:'4px 8px',border:'1px solid #dee2e6',borderRadius:'4px',fontSize:'12px'}},
+                    h('option',{value:10},'10'),h('option',{value:20},'20'),h('option',{value:50},'50'),h('option',{value:100},'100'),h('option',{value:0},'Total')),
+                h('span',{style:{fontSize:'12px',color:'#666'}},flt.length+' entries'+(q?' (filtered)':''))
+            ),
+            h('input',{type:'text',placeholder:'Search table...',value:q,onChange:function(e){setQ(e.target.value);setPg(0)},style:{padding:'5px 10px',border:'1px solid #dee2e6',borderRadius:'4px',fontSize:'12px',width:'220px'}})
+        ),
+        h('div',{style:{maxHeight:'500px',overflowY:'auto',border:'1px solid #dee2e6',borderRadius:'4px'}},
+            h('table',{style:{width:'100%',borderCollapse:'collapse',margin:0,fontSize:'13px'}},
+                h('thead',null,h('tr',null,hds.map(function(hd,i){
+                    var arrow=sc===i?(sa?' ▲':' ▼'):'';
+                    return h('th',{key:i,onClick:function(){doSort(i)},style:{cursor:'pointer',background:'#0056b3',color:'white',padding:'10px 8px',textAlign:'center',position:'sticky',top:0,zIndex:1},title:'Click to sort'},hd+arrow)}))),
+                h('tbody',null,pRows.map(function(row,ri){
+                    return h('tr',{key:ri,style:{backgroundColor:ri%2===0?'#fff':'#f8f9fa'}},
+                        row.map(function(c,ci){
+                            var p={key:ci,style:{border:'1px solid #dee2e6',padding:'8px',textAlign:'center'},dangerouslySetInnerHTML:{__html:c.h}};
+                            if(c.tt){p.title=c.tt;p.style.maxWidth='180px';p.style.whiteSpace='nowrap';p.style.overflow='hidden';p.style.textOverflow='ellipsis';p.style.cursor='help';}
+                            return h('td',p)}));}))
+            )
+        ),
+        tp>1?h('div',{style:{display:'flex',justifyContent:'center',alignItems:'center',gap:'4px',marginTop:'10px'}},
+            h('button',{onClick:function(){setPg(0)},disabled:sp===0,style:bs(sp===0)},'«'),
+            h('button',{onClick:function(){setPg(Math.max(0,sp-1))},disabled:sp===0,style:bs(sp===0)},'‹'),
+            h('span',{style:{fontSize:'12px',color:'#666',margin:'0 8px'}},(sp+1)+' / '+tp),
+            h('button',{onClick:function(){setPg(Math.min(tp-1,sp+1))},disabled:sp>=tp-1,style:bs(sp>=tp-1)},'›'),
+            h('button',{onClick:function(){setPg(tp-1)},disabled:sp>=tp-1,style:bs(sp>=tp-1)},'»')
+        ):null
+    );
+}
+document.querySelectorAll('table').forEach(function(table){
+    if(table.closest('.stats-container')||!table.querySelector('tbody'))return;
+    var hds=[];table.querySelectorAll('thead th').forEach(function(th){hds.push(th.textContent.trim())});
+    var rows=[];table.querySelectorAll('tbody tr').forEach(function(tr){
+        var r=[];tr.querySelectorAll('td').forEach(function(td){r.push({t:td.textContent.trim(),h:td.innerHTML,tt:td.getAttribute('title')||''})});
+        if(r.length>0)rows.push(r);
+    });
+    if(hds.length===0||rows.length===0)return;
+    var c=document.createElement('div');
+    var parent=table.closest('.table-scroll')||table.parentNode;
+    if(parent.classList&&parent.classList.contains('table-scroll')){parent.parentNode.replaceChild(c,parent)}
+    else{table.parentNode.replaceChild(c,table)}
+    ReactDOM.createRoot(c).render(h(PT,{headers:hds,rows:rows}));
+});
+})();
+</script>
+</body>
+</html>
