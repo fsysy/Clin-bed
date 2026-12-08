@@ -327,7 +327,7 @@ def run_clinvar_report(job_id: str, bed_path: Path, genome_build: str = "grch38"
         job_id: Job identifier.
         bed_path: Path to uploaded BED file.
         genome_build: Reference genome build.
-        padding: BED region padding in bp (0 to skip).
+        padding: ClinVar reference flanks in bp; raw BED and feature completeness are unchanged.
 
     Returns:
         Path to generated HTML report.
@@ -379,9 +379,9 @@ def run_mane_report_job(
         bed_path: Path to uploaded BED file.
         genome_build: Reference genome build.
         feature: GTF feature type.
-        padding: BED region padding in bp (0 to skip).
+        padding: ClinVar reference flanks in bp; raw BED and feature completeness are unchanged.
         include_clinical_plus: Include MANE Plus Clinical analysis.
-        normalization_padding_bp: Optional explicit post hoc boundary padding in bp.
+        normalization_padding_bp: Legacy alias for the same ClinVar reference padding.
         exon_cover_pct: Raw gene feature-bp selection threshold (None = use config).
 
     Returns:
@@ -435,7 +435,7 @@ def run_integrated_report_job(
         bed_path: Path to uploaded BED file.
         genome_build: Reference genome build.
         feature: GTF feature type.
-        padding: BED region padding in bp (0 to skip).
+        padding: ClinVar reference flanks in bp; raw BED and feature completeness are unchanged.
 
     Returns:
         Path to generated HTML report.
@@ -486,8 +486,8 @@ def run_compare_report_job(
         job_id: Job identifier.
         bed_paths: List of BED file paths (2-3 panels).
         genome_build: Reference genome build.
-        padding: BED region padding in bp (0 to skip).
-        normalization_padding_bp: Optional explicit post hoc boundary padding in bp.
+        padding: ClinVar reference flanks in bp; raw BED and feature completeness are unchanged.
+        normalization_padding_bp: Legacy alias for the same ClinVar reference padding.
         exon_cover_pct: Raw gene feature-bp selection threshold (None = use config).
 
     Returns:
@@ -540,7 +540,7 @@ def run_acmg_report_job(
         bed_path: Path to uploaded BED file.
         sf_version: ACMG SF gene list version from config.toml.
         genome_build: Reference genome build.
-        padding: BED region padding in bp (0 to skip).
+        padding: ClinVar reference flanks in bp; raw BED and feature completeness are unchanged.
         include_clinical_plus: Include MANE Plus Clinical analysis.
 
     Returns:

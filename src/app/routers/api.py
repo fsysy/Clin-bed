@@ -33,13 +33,15 @@ router = APIRouter(prefix="/api", tags=["Report API"])
     summary="ClinVar Pathogenic Variant Coverage Report",
     description=(
         "Upload a BED file to generate a ClinVar pathogenic variant "
-        "coverage analysis report. Returns URLs to view and download the result."
+        "coordinate-inclusion report for selected genes, with raw BED and combined "
+        "(raw BED plus primary and MANE Plus Clinical reference) results. "
+        "Returns URLs to view and download the result."
     ),
 )
 async def create_clinvar_report(
     bed_file: UploadFile = File(..., description="Panel BED file (GRCh37/GRCh38)"),
     genome_build: str = Form("grch38", description="Reference genome: grch37 or grch38"),
-    padding: int = Form(0, description="ClinVar reference-boundary padding only (0-30); exon/CDS coverage is unpadded", ge=0, le=30),
+    padding: int = Form(0, description="ClinVar reference flanks in bp (0-30; default 0; manuscript 20). Raw BED and exon/CDS completeness remain unpadded.", ge=0, le=30),
 ) -> ReportResponse:
     _validate_bed_file(bed_file)
 
@@ -82,9 +84,9 @@ async def create_mane_report(
     bed_file: UploadFile = File(..., description="Panel BED file (GRCh37/GRCh38)"),
     genome_build: str = Form("grch38", description="Reference genome: grch37 or grch38"),
     feature: str = Form("CDS", description="GTF feature type: CDS or exon"),
-    padding: int = Form(0, description="ClinVar reference-boundary padding only (0-30); exon/CDS coverage is unpadded", ge=0, le=30),
-    include_clinical_plus: str = Form("false", description="Include MANE Plus Clinical analysis"),
-    normalization_padding_bp: int = Form(0, description="Optional post hoc CDS-boundary padding in bp (default 0)", ge=0, le=200),
+    padding: int = Form(0, description="ClinVar reference flanks in bp (0-30; default 0; manuscript 20). Raw BED and exon/CDS completeness remain unpadded.", ge=0, le=30),
+    include_clinical_plus: str = Form("false", description="Show a separate Plus Clinical completeness section. ClinVar reference regions include Plus Clinical regardless of this setting."),
+    normalization_padding_bp: int = Form(0, description="Legacy alias for ClinVar reference padding (0-200 for compatibility). Prefer padding; nonzero values must agree. Does not pad the raw BED or exon/CDS features.", ge=0, le=200),
     exon_cover_pct: float = Form(0.5, description="Raw gene feature-bp selection threshold (>=; features require 100% for completeness)", ge=0.0, le=1.0),
 ) -> ReportResponse:
     _validate_bed_file(bed_file)
@@ -139,7 +141,7 @@ async def create_integrated_report(
     bed_file: UploadFile = File(..., description="Panel BED file (GRCh37/GRCh38)"),
     genome_build: str = Form("grch38", description="Reference genome: grch37 or grch38"),
     feature: str = Form("CDS", description="GTF feature type: CDS or exon"),
-    padding: int = Form(0, description="ClinVar reference-boundary padding only (0-30); exon/CDS coverage is unpadded", ge=0, le=30),
+    padding: int = Form(0, description="ClinVar reference flanks in bp (0-30; default 0; manuscript 20). Raw BED and exon/CDS completeness remain unpadded.", ge=0, le=30),
     exon_cover_pct: float = Form(0.5, description="Raw gene feature-bp selection threshold (>=; features require 100% for completeness)", ge=0.0, le=1.0),
 ) -> ReportResponse:
     _validate_bed_file(bed_file)
@@ -189,10 +191,10 @@ async def create_integrated_report(
 )
 async def create_acmg_report(
     bed_file: UploadFile = File(..., description="Panel BED file (GRCh37/GRCh38)"),
-    sf_version: str = Form("v3.3", description="ACMG SF version (e.g. v3.2, v3.3)"),
+    sf_version: str = Form("v3.3", description="ACMG SF version: v3.2 (2023, 81 genes) or v3.3 (2025, 84 genes)"),
     genome_build: str = Form("grch38", description="Reference genome: grch37 or grch38"),
-    padding: int = Form(0, description="ClinVar reference-boundary padding only (0-30); exon/CDS coverage is unpadded", ge=0, le=30),
-    include_clinical_plus: str = Form("false", description="Include MANE Plus Clinical analysis"),
+    padding: int = Form(0, description="ClinVar reference flanks in bp (0-30; default 0; manuscript 20). Raw BED and exon/CDS completeness remain unpadded.", ge=0, le=30),
+    include_clinical_plus: str = Form("false", description="Show a separate Plus Clinical completeness section. ClinVar reference regions include Plus Clinical regardless of this setting."),
     exon_cover_pct: float = Form(0.5, description="Raw gene feature-bp selection threshold (>=; features require 100% for completeness)", ge=0.0, le=1.0),
 ) -> ReportResponse:
     _validate_bed_file(bed_file)
@@ -244,8 +246,8 @@ async def create_compare_report(
         ..., description="2-3 Panel BED files for comparison"
     ),
     genome_build: str = Form("grch38", description="Reference genome: grch37 or grch38"),
-    padding: int = Form(0, description="ClinVar reference-boundary padding only (0-30); exon/CDS coverage is unpadded", ge=0, le=30),
-    normalization_padding_bp: int = Form(0, description="Optional post hoc CDS-boundary padding in bp (default 0)", ge=0, le=200),
+    padding: int = Form(0, description="ClinVar reference flanks in bp (0-30; default 0; manuscript 20). Raw BED and exon/CDS completeness remain unpadded.", ge=0, le=30),
+    normalization_padding_bp: int = Form(0, description="Legacy alias for ClinVar reference padding (0-200 for compatibility). Prefer padding; nonzero values must agree. Does not pad the raw BED or exon/CDS features.", ge=0, le=200),
     exon_cover_pct: float = Form(0.5, description="Raw gene feature-bp selection threshold (>=; features require 100% for completeness)", ge=0.0, le=1.0),
 ) -> ReportResponse:
     if len(bed_files) < 2 or len(bed_files) > 3:

@@ -245,7 +245,7 @@
                 <div class="stat-label">Min / Max</div>
                 <div class="stat-value">{{ padding_summary.min_val }} / {{ padding_summary.max_val }} bp</div>
             </div>
-            <div class="stat-card" title="Automatic classification: Exact target (median=0, std<5), Light padding (median<20), Moderate/probe BED (median≤100), Heavy (median>100), Inconsistent (std>50).">
+            <div class="stat-card" title="Summary of observed flanking extension beyond CDS boundaries. Zero can also occur when a CDS boundary is missing; this does not identify the BED file type.">
                 <div class="stat-label">Assessment</div>
                 {% if padding_interp and padding_interp.color is defined %}
                 <div class="stat-value" style="font-size: 14px; color: {{ padding_interp.color }};">{{ padding_interp.label }}</div>

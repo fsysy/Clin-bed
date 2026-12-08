@@ -191,9 +191,10 @@ integrated reports provide **Summary Excel** and **BED files** downloads.
 `CLIN_BED_CONFIG` selects another configuration file. Uploaded BEDs, report files,
 and the job database are written to the configured local directories.
 
-The REST API is documented at `/docs`, `/redoc`, and `/openapi.json`. Report jobs
-are submitted under `/api/report/`; job status and downloads are exposed by the
-endpoints shown in the API documentation.
+The Metrics Guide at `/help` explains input settings, coordinate inclusion, and
+downloads. Interactive API documentation is available at `/docs`, with the raw
+OpenAPI schema at `/openapi.json`. Report jobs are submitted under `/api/report/`;
+job status and downloads are exposed by the endpoints shown in the API documentation.
 
 For Docker:
 

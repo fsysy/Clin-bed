@@ -11,7 +11,7 @@ class JobStatus(BaseModel):
 
     job_id: str = Field(..., description="Unique job identifier")
     status: str = Field(..., description="Job status: pending, running, completed, failed")
-    report_type: str = Field(..., description="Report type: clinvar, mane, or acmg")
+    report_type: str = Field(..., description="Report type: clinvar, mane, integrated, acmg, or compare")
     bed_filename: str = Field(..., description="Original BED filename")
     genome_build: str = Field("grch38", description="Reference genome build")
     created_at: datetime = Field(..., description="Job creation timestamp")
@@ -24,7 +24,7 @@ class ReportResponse(BaseModel):
 
     job_id: str = Field(..., description="Unique job identifier")
     status: str = Field(..., description="Job status")
-    report_type: str = Field(..., description="Report type: clinvar, mane, or acmg")
+    report_type: str = Field(..., description="Report type: clinvar, mane, integrated, acmg, or compare")
     bed_filename: str = Field(..., description="Original BED filename")
     html_url: str = Field(..., description="URL to view the HTML report")
     download_url: str = Field(..., description="URL to download report files")

@@ -109,7 +109,7 @@
             A gene is <em>Fully Covered</em> if <code>mane_cds_pct = 100%</code>, regardless of ClinVar variant locations.
             <br>
             <strong>Dual Score</strong> (CDS + ClinVar): stricter criterion requiring <em>both</em> full CDS coverage and full ClinVar P/LP variant coverage (or no variants reported for that gene).
-            The gap between SF Score and Dual Score reflects variants in non-CDS regions (UTR, introns, splice sites) that are catalogued in ClinVar but not targeted by a CDS-focused panel.
+            The difference counts genes with complete CDS inclusion but incomplete ClinVar inclusion in the evaluated regions.
         </p>
         {% if score_chart_base64 %}
         <div class="chart-container">
@@ -152,9 +152,8 @@
     <div class="section">
         <h3>4. ClinVar P/LP Gap Genes (Dual Score basis)</h3>
         <p>
-            Genes where one or more ClinVar Pathogenic/Likely-pathogenic variants are <strong>not covered</strong> by the panel BED.
-            Many of these variants lie in UTR, intronic, or splice-site regions outside CDS boundaries — a normal finding for a CDS-focused panel.
-            These genes are counted as fully covered in the SF Score but reduce the Dual Score.
+            Genes with eligible ClinVar Pathogenic/Likely-pathogenic variants outside the combined regions (raw BED plus the selected primary and Plus Clinical reference regions with the requested flanks).
+            A gene in this table counts toward SF Score only if its CDS is complete; it does not count toward Dual Score.
         </p>
         {% if cv_gap_table_html and cv_gap_table_html != '<p>No data</p>' %}
         <div class="table-scroll">

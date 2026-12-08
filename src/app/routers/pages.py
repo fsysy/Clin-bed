@@ -25,7 +25,7 @@ async def dashboard(request: Request) -> HTMLResponse:
 
 @router.get("/help", response_class=HTMLResponse, include_in_schema=False)
 async def metrics_guide(request: Request) -> HTMLResponse:
-    """Metrics guide page — detailed descriptions of all coverage metrics."""
+    """Essential input settings, coordinate metrics, and download guidance."""
     return templates.TemplateResponse(request, "help.html")
 
 

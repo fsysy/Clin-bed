@@ -159,15 +159,15 @@ def interpret_padding(summary: dict[str, Any]) -> dict[str, str]:
     std = summary["std"]
 
     if std > 50:
-        return {"label": "Inconsistent padding (check BED file)", "color": "#dc3545"}
+        return {"label": "Variable flanking padding", "color": "#dc3545"}
     if median == 0 and std < 5:
         return {"label": "Little or no flanking padding", "color": "#28a745"}
     if median < 20 and std < 10:
-        return {"label": "Target BED with light padding", "color": "#28a745"}
+        return {"label": "Light flanking padding", "color": "#28a745"}
     if median <= 100 and std < 30:
-        return {"label": "Moderate padding (likely probe/capture BED)", "color": "#ffc107"}
+        return {"label": "Moderate flanking padding", "color": "#ffc107"}
     if median > 100:
-        return {"label": "Heavy padding (may not be a target BED)", "color": "#fd7e14"}
+        return {"label": "Large flanking padding", "color": "#fd7e14"}
 
     return {"label": "Mixed padding profile", "color": "#6c757d"}
 
